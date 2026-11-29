@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server Status Monitor & Control Center - Linux VPS</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%20width=%2232%22%20height=%2232%22><text y=%2226%22 font-size=%2224%22>🖥️</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brandDark: '#0b1120',
+            cardBg: '#1e293b',
+            subCard: '#0f172a',
+            borderDark: '#334155'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0b1120; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col custom-scroll">
+
+  <!-- Top Header Bar -->
+  <header class="bg-cardBg border-b border-borderDark px-4 py-3 sm:px-6 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2">
+      
+      <!-- Row 1: Title + Inline Action Buttons -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🖥️</span>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Linux VPS (example.com)</h1>
+          </div>
+
+          <!-- Inline Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2 ml-1 sm:ml-4">
+            <button onclick="triggerCheckNow()" id="btn-check-now" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow transition active:scale-95">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Check Now
+            </button>
+            <button onclick="promptReboot()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow transition active:scale-95">
+              <i data-lucide="power" class="w-3.5 h-3.5"></i> Reboot Server
+            </button>
+            <button onclick="openTerminalTab()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
+              <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Terminal
+            </button>
+            <button onclick="openVncConsole()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold shadow transition active:scale-95" title="Launch Out-of-Band TigerVNC Rescue Console">
+              <i data-lucide="monitor" class="w-3.5 h-3.5"></i> VNC Rescue
+            </button>
+            <button onclick="testAlert()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
+              <i data-lucide="bell" class="w-3.5 h-3.5"></i> Test
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs text-slate-400">
+          <span id="txt-last-checked">Last check: --</span>
+          <span class="font-medium text-sky-400" id="txt-countdown">• Next check: 15s</span>
+        </div>
+      </div>
+
+      <!-- Row 2: Host Info & Countdown -->
+      <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+        <span>Host: 192.0.2.10 • Ubuntu 24.04 LTS</span>
+        <span class="text-slate-600">•</span>
+        <span id="badge-kernel">Kernel: Linux 6.8</span>
+        <span class="text-slate-600">•</span>
+        <span id="badge-conns">TCP Sockets: -- Active</span>
+      </div>
+
+      <!-- Row 3: Status Badge & Live Telemetry Pill -->
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <span id="badge-overall" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ALL SYSTEMS OPERATIONAL (6/6)
+        </span>
+        <div id="bar-telemetry" class="flex flex-wrap items-center gap-3 text-xs text-sky-400">
+          <span id="telem-cpu">⚡ CPU: --</span>
+          <span class="text-slate-600">•</span>
+          <span id="telem-ram">🧠 RAM: --</span>
+          <span class="text-slate-600">•</span>
+          <span id="telem-disk">💾 Disk: --</span>
+          <span class="text-slate-600">•</span>
+          <span id="telem-bans">🛡️ Active Bans: --</span>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 flex-1 flex flex-col gap-6">
+
+    <!-- Hardware Resource Cards Banner (Interactive Click to Inspect) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      
+      <!-- CPU Card -->
+      <div onclick="openBreakdown('cpu')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
+          <span>⚡ CPU LOAD & CORES</span>
+          <span class="text-sky-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+        </div>
+        <div class="text-lg font-bold text-sky-400" id="card-cpu-val">Load: -- (-- load)</div>
+        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
+          <div id="prog-cpu" class="bg-sky-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="text-xs text-slate-500" id="card-cpu-sub">8 vCPUs • 1m: -- | 5m: -- | 15m: --</div>
+      </div>
+
+      <!-- RAM Card -->
+      <div onclick="openBreakdown('ram')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
+          <span>🧠 SYSTEM RAM</span>
+          <span class="text-purple-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+        </div>
+        <div class="text-lg font-bold text-purple-400" id="card-ram-val">-- / -- (--)</div>
+        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
+          <div id="prog-ram" class="bg-purple-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="text-xs text-slate-500" id="card-ram-sub">-- Available • -- Free</div>
+      </div>
+
+      <!-- Disk Card -->
+      <div onclick="openBreakdown('disk')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
+          <span>💾 ROOT DISK STORAGE (/)</span>
+          <span class="text-emerald-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+        </div>
+        <div class="text-lg font-bold text-emerald-400" id="card-disk-val">-- / -- (--)</div>
+        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
+          <div id="prog-disk" class="bg-emerald-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="text-xs text-slate-500" id="card-disk-sub">-- Free Available • /dev/sda1 (ext4)</div>
+      </div>
+
+      <!-- System Card -->
+      <div onclick="openBreakdown('cpu')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
+          <span>🌐 SYSTEM & NETWORK</span>
+          <span class="text-amber-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Overview</span>
+        </div>
+        <div class="text-lg font-bold text-amber-400" id="card-sys-val">⏱️ --</div>
+        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
+          <div class="bg-emerald-400 h-full rounded-full" style="width: 100%"></div>
+        </div>
+        <div class="text-xs text-slate-500" id="card-sys-sub">Linux 6.8 • Linux VPS Node</div>
+      </div>
+
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap items-center gap-2 border-b border-borderDark pb-2 text-sm font-semibold">
+      <button onclick="switchTab('monitors')" id="tab-btn-monitors" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 text-white shadow">
+        <i data-lucide="activity" class="w-4 h-4"></i> Live Monitors
+      </button>
+      <button onclick="switchTab('threats')" id="tab-btn-threats" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+        <i data-lucide="shield-alert" class="w-4 h-4"></i> Threat Intel (Elastic)
+      </button>
+      <button onclick="switchTab('safeguards')" id="tab-btn-safeguards" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+        <i data-lucide="bell-ring" class="w-4 h-4"></i> Alerts & Safeguards
+      </button>
+      <button onclick="switchTab('integrity')" id="tab-btn-integrity" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+        <i data-lucide="shield-check" class="w-4 h-4"></i> File Integrity & SSH
+      </button>
+      <button onclick="switchTab('actions')" id="tab-btn-actions" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+        <i data-lucide="zap" class="w-4 h-4"></i> Server Actions & Reboot
+      </button>
+      <button onclick="switchTab('incidents')" id="tab-btn-incidents" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+        <i data-lucide="file-text" class="w-4 h-4"></i> Incident Log
+      </button>
+      <button onclick="switchTab('users')" id="tab-btn-users" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+        <i data-lucide="users" class="w-4 h-4"></i> User Management
+      </button>
+    </nav>
+
+    <!-- Tab 1: Live Monitors -->
+    <section id="tab-monitors" class="flex flex-col gap-4">
+      
+      <!-- Metrics Summary Bar -->
+      <div class="bg-cardBg border border-borderDark rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs font-bold">
+        <div class="flex items-center gap-4">
+          <span id="stat-monitors-count" class="text-white">Monitors: 6/6 Operational</span>
+          <span id="stat-health-pct" class="text-emerald-400">System Health: 100.0%</span>
+          <span id="stat-avg-latency" class="text-sky-400">Avg Latency: -- ms</span>
+        </div>
+        <div class="text-slate-400 font-normal">Fast auto-refresh every 15 seconds</div>
+      </div>
+
+      <!-- Endpoint Cards Grid -->
+      <div id="monitors-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Cards dynamically injected -->
+      </div>
+    </section>
+
+    <!-- Tab 2: Threat Intel (Elastic) -->
+    <section id="tab-threats" class="hidden flex-col gap-4">
+      <!-- Threat Metrics Bar -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-cardBg border border-borderDark rounded-xl p-4">
+          <div class="text-xs text-red-400 font-semibold mb-1">🔴 Attacks (24h)</div>
+          <div class="text-2xl font-bold text-white" id="threat-attacks-24h">--</div>
+        </div>
+        <div class="bg-cardBg border border-borderDark rounded-xl p-4">
+          <div class="text-xs text-amber-400 font-semibold mb-1">🚫 Active Bans</div>
+          <div class="text-2xl font-bold text-white" id="threat-active-bans">--</div>
+        </div>
+        <div class="bg-cardBg border border-borderDark rounded-xl p-4">
+          <div class="text-xs text-purple-400 font-semibold mb-1">🌍 Top Attacker Origin</div>
+          <div class="text-2xl font-bold text-white" id="threat-top-origin">--</div>
+        </div>
+      </div>
+
+      <!-- Threat IP Table -->
+      <div class="bg-cardBg border border-borderDark rounded-xl overflow-hidden shadow">
+        <div class="p-4 border-b border-borderDark flex items-center justify-between">
+          <h2 class="font-bold text-sm text-slate-200">🚨 Top 15 Attacking IP Addresses</h2>
+          <button onclick="autoBanOffenders()" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow transition">
+            🛡️ Auto-Ban Offenders (≥50 attacks)
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-subCard text-slate-400 font-semibold border-b border-borderDark">
+              <tr>
+                <th class="px-4 py-3">IP ADDRESS</th>
+                <th class="px-4 py-3">ATTACKS</th>
+                <th class="px-4 py-3">COUNTRY / GEO</th>
+                <th class="px-4 py-3">FIREWALL STATUS</th>
+                <th class="px-4 py-3 text-right">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="threat-table-body" class="divide-y divide-borderDark text-slate-300">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Alerts & Safeguards -->
+    <section id="tab-safeguards" class="hidden flex-col gap-6">
+      
+      <!-- Critical Intrusion Alerts & Emergency Lockdown Safeguard Card -->
+      <div class="bg-cardBg border border-red-950/80 rounded-xl p-5 shadow-lg space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-borderDark pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🚨</span>
+            <h2 class="text-base font-bold text-red-400">Critical Intrusion Alerts & Emergency Lockdown Safeguard</h2>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-950/90 text-emerald-400 border border-emerald-800">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ● SENTINEL READY
+          </span>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          When a critical compromise is detected (SSH authorized_keys tampering, unauthorized SSH login, or web reverse shell), the server will automatically snapshot system forensics (active sockets, processes, auth/caddy logs), dispatch high-priority Email & SMS alerts, and execute an emergency poweroff to protect data.
+        </p>
+
+        <!-- Emergency Auto-Shutdown Switch -->
+        <div class="flex items-center justify-between p-4 bg-slate-900/90 border border-red-900/50 rounded-xl">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl text-red-400">⚡</span>
+            <div>
+              <div class="text-sm font-bold text-white">Automatically shut down server on CRITICAL threat</div>
+              <div class="text-xs text-slate-400">After emailing forensic snapshots, triggers immediate poweroff to safeguard system integrity</div>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="toggle-auto-shutdown" class="sr-only peer">
+            <div class="w-14 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-red-600"></div>
+          </label>
+        </div>
+
+        <!-- Notification Credentials Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-subCard border border-borderDark p-4 rounded-xl text-xs">
+          <div class="space-y-1.5">
+            <label class="font-bold text-slate-300">Alert Email Address</label>
+            <input type="email" id="input-alert-email" class="w-full bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="admin@example.com">
+            <div class="text-[10px] text-slate-400 pt-0.5">Primary email for security summaries</div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="font-bold text-slate-300">Gotify Push App Token</label>
+              <span id="badge-gotify-status" class="text-[10px] text-emerald-400 font-semibold">✓ Token Active</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="password" id="input-gotify-token" class="w-full bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="Leave blank to keep saved">
+              <button onclick="toggleGotifyTokenVisibility()" class="px-2.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">👁️</button>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+              <span>Endpoint: <code class="text-sky-300">gotify.example.com</code></span>
+              <a href="https://gotify.example.com" target="_blank" class="text-sky-400 hover:underline">Open Gotify ↗</a>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="font-bold text-slate-300">Gmail App Password (16-char)</label>
+              <span id="badge-smtp-saved" class="text-[10px] text-emerald-400 font-semibold">✓ Password Saved</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="password" id="input-smtp-pass" class="w-full bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="Leave blank to keep saved">
+              <button onclick="togglePasswordVisibility()" class="px-2.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">👁️</button>
+            </div>
+            <div class="text-[10px] text-slate-400 pt-0.5">
+              <span>Relay: <code class="text-emerald-300">smtp.gmail.com:587 (TLS)</code></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Buttons Bar -->
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button onclick="saveAlertConfig()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition active:scale-95">
+            <i data-lucide="save" class="w-4 h-4"></i> Save Alert Configuration
+          </button>
+          <button onclick="testAlertEndpoint('email')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow transition active:scale-95">
+            <i data-lucide="mail" class="w-4 h-4"></i> Send Test Email
+          </button>
+          <button onclick="testAlertEndpoint('gotify')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow transition active:scale-95">
+            <i data-lucide="bell" class="w-4 h-4"></i> Send Test Push (Gotify)
+          </button>
+          <button onclick="testAlertEndpoint('all')" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow transition active:scale-95">
+            <i data-lucide="zap" class="w-4 h-4"></i> Test All (Email + Gotify Push)
+          </button>
+        </div>
+      </div>
+
+      <!-- WebApp Website User Registrations Monitor Card -->
+      <div class="bg-cardBg border border-borderDark rounded-xl p-5 shadow-lg space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-borderDark pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🎮</span>
+            <h2 class="text-base font-bold text-sky-400">WebApp Website Registrations Monitor</h2>
+          </div>
+          <span id="badge-registered-count" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800">
+            👥 3 Registered Players
+          </span>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Real-time monitor of new player signups on WebApp. Every new registration dispatches an immediate notification email to admin@example.com, and the full roster can be exported/emailed below.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="sendRegistrationsSummaryEmail()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow transition active:scale-95">
+            <i data-lucide="send" class="w-4 h-4"></i> Email Registrations Summary Now
+          </button>
+          <button onclick="fetchRegisteredUsers()" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition active:scale-95">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh Players Roster
+          </button>
+        </div>
+
+        <!-- Users Table -->
+        <div class="bg-subCard border border-borderDark rounded-xl overflow-hidden shadow">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900/80 text-slate-400 font-semibold border-b border-borderDark">
+              <tr>
+                <th class="px-4 py-2.5">ID</th>
+                <th class="px-4 py-2.5">GAMERTAG</th>
+                <th class="px-4 py-2.5">REAL NAME</th>
+                <th class="px-4 py-2.5">EMAIL</th>
+                <th class="px-4 py-2.5">JOINED DATE</th>
+              </tr>
+            </thead>
+            <tbody id="registered-users-body" class="divide-y divide-borderDark text-slate-300">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Tab: File Integrity & Active SSH Sessions -->
+    <section id="tab-integrity" class="hidden flex-col gap-6">
+      
+      <!-- FIM Overview Bar -->
+      <div class="bg-cardBg border border-borderDark rounded-xl p-5 shadow-lg space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-borderDark pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🛡️</span>
+            <h2 class="text-base font-bold text-white">File Integrity Monitoring (FIM) & Intrusion Lockdown</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="badge-fim-count" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+              3,139 Watched Files
+            </span>
+            <button onclick="rebaselineFim()" class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition active:scale-95">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Rebaseline Hashes
+            </button>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Continuously monitors critical system binaries, SSH keys, sudo configurations, systemd services, and web roots (/var/www). Any unexpected modification immediately snapshots forensics and alerts you.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+          <div class="bg-subCard p-2.5 rounded-lg border border-borderDark"><span class="text-slate-400">SSH Keys:</span> <code class="text-sky-400">/root/.ssh</code></div>
+          <div class="bg-subCard p-2.5 rounded-lg border border-borderDark"><span class="text-slate-400">Web Roots:</span> <code class="text-sky-400">/var/www/*</code></div>
+          <div class="bg-subCard p-2.5 rounded-lg border border-borderDark"><span class="text-slate-400">Systemd:</span> <code class="text-sky-400">/etc/systemd/system</code></div>
+          <div class="bg-subCard p-2.5 rounded-lg border border-borderDark"><span class="text-slate-400">Web Server:</span> <code class="text-sky-400">/etc/caddy/Caddyfile</code></div>
+        </div>
+      </div>
+
+      <!-- Active SSH Sessions Table -->
+      <div class="bg-cardBg border border-borderDark rounded-xl overflow-hidden shadow">
+        <div class="p-4 border-b border-borderDark flex items-center justify-between">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i> Active SSH Sessions
+          </h3>
+          <span class="text-xs text-slate-400">Real-time sessions connected to port 22</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-subCard text-slate-400 font-semibold border-b border-borderDark">
+              <tr>
+                <th class="px-4 py-2.5">USER</th>
+                <th class="px-4 py-2.5">REMOTE IP</th>
+                <th class="px-4 py-2.5">TTY / TERMINAL</th>
+                <th class="px-4 py-2.5">PID</th>
+                <th class="px-4 py-2.5">LOGIN TIME</th>
+                <th class="px-4 py-2.5 text-right">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="ssh-sessions-body" class="divide-y divide-borderDark text-slate-300">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Integrity & Tamper Events -->
+      <div class="bg-cardBg border border-borderDark rounded-xl overflow-hidden shadow">
+        <div class="p-4 border-b border-borderDark flex items-center justify-between">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i> Recent Integrity & Tamper Events
+          </h3>
+          <button onclick="fetchIntegrityStatus()" class="p-1 rounded hover:bg-slate-700 text-slate-300">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div id="integrity-events-body" class="p-4 divide-y divide-borderDark space-y-3 text-xs max-h-96 overflow-y-auto custom-scroll">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Tab 3: Server Actions & Quick Terminal -->
+    <section id="tab-actions" class="hidden flex-col gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-cardBg border border-borderDark rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-sm text-white mb-1">🔄 Reboot Linux VPS</h3>
+            <p class="text-xs text-slate-400 mb-4">Gracefully dispatches system reboot with sentinel safeguard timeout.</p>
+          </div>
+          <button onclick="promptReboot()" class="w-full py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shadow transition">
+            Reboot Server
+          </button>
+        </div>
+        <div class="bg-cardBg border border-borderDark rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-sm text-white mb-1">🌐 Restart Web Stack</h3>
+            <p class="text-xs text-slate-400 mb-4">Restarts Caddy HTTP/3 web server and PHP 8.3-FPM service daemons.</p>
+          </div>
+          <button onclick="triggerServiceAction('restart_web')" class="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow transition">
+            Restart Caddy & PHP
+          </button>
+        </div>
+        <div class="bg-cardBg border border-borderDark rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-sm text-white mb-1">🗄️ Restart MariaDB Database</h3>
+            <p class="text-xs text-slate-400 mb-4">Flushes InnoDB engine buffers and safely restarts MariaDB 10.11.</p>
+          </div>
+          <button onclick="triggerServiceAction('restart_db')" class="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow transition">
+            Restart MariaDB
+          </button>
+        </div>
+      </div>
+
+      <!-- Emergency Console & Troubleshooting Section -->
+      <div class="bg-cardBg border border-borderDark rounded-xl p-6 shadow-lg space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-borderDark pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🛠️</span>
+            <div>
+              <h2 class="text-base font-bold text-white">Emergency Out-of-Band & Console Troubleshooting</h2>
+              <p class="text-xs text-slate-400">Direct hypervisor hardware access mechanisms to recover the server if SSH, UFW, or the network stack fail</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-950 text-amber-400 border border-amber-800">
+            ● Out-of-Band Hypervisor Access
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+          <!-- TigerVNC Card -->
+          <div class="bg-subCard border border-amber-500/40 rounded-xl p-5 flex flex-col justify-between space-y-4 shadow">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                  <i data-lucide="monitor" class="w-4 h-4"></i> TigerVNC Hypervisor Console
+                </div>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">
+                  Direct Port 63134
+                </span>
+              </div>
+              <p class="text-slate-300 leading-relaxed">
+                Connects directly to your VPS provider's physical hypervisor display. Works even if the Linux operating system firewall (UFW/Fail2ban) has completely locked out your IP or SSH daemon has stopped.
+              </p>
+              <div class="bg-cardBg border border-borderDark rounded-lg p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 font-semibold">Address:</span>
+                  <div class="flex items-center gap-2">
+                    <code class="text-sky-400 font-mono font-bold">198.51.100.10:5900</code>
+                    <button onclick="copyToClipboard('198.51.100.10:5900', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 font-semibold">Password:</span>
+                  <div class="flex items-center gap-2">
+                    <code class="text-emerald-400 font-mono font-bold">CHANGE_ME_VNC_PASSWORD</code>
+                    <button onclick="copyToClipboard('CHANGE_ME_VNC_PASSWORD', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Client App:</span>
+                  <code class="text-slate-300">C:\Program Files\TigerVNC\vncviewer.exe</code>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pt-2">
+              <button onclick="openVncConsole()" class="flex-1 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition active:scale-95">
+                <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC (1-Click Auto-Login)
+              </button>
+              <button onclick="showVncModal()" class="px-3 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition" title="View Connection Details">
+                <i data-lucide="info" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- SSH Terminal Card -->
+          <div class="bg-subCard border border-borderDark rounded-xl p-5 flex flex-col justify-between space-y-4 shadow">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-sky-400 font-bold text-sm">
+                  <i data-lucide="terminal" class="w-4 h-4"></i> Native SSH Terminal
+                </div>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-950 text-sky-300 border border-sky-800">
+                  Port 22 (SSH)
+                </span>
+              </div>
+              <p class="text-slate-300 leading-relaxed">
+                Connects through standard OpenSSH daemon with key-based authentication for root and admin.
+              </p>
+              <div class="bg-cardBg border border-borderDark rounded-lg p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 font-semibold">SSH Target:</span>
+                  <div class="flex items-center gap-2">
+                    <code class="text-sky-400 font-mono font-bold">ssh vps</code>
+                    <button onclick="copyToClipboard('ssh vps', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-400 font-semibold">Direct Target:</span>
+                  <div class="flex items-center gap-2">
+                    <code class="text-slate-300 font-mono">root@192.0.2.10</code>
+                    <button onclick="copyToClipboard('ssh root@192.0.2.10', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Fallback User:</span>
+                  <code class="text-emerald-400">admin@192.0.2.10</code>
+                </div>
+              </div>
+            </div>
+            <div class="pt-2">
+              <button onclick="openTerminalTab()" class="w-full py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition active:scale-95">
+                <i data-lucide="terminal" class="w-4 h-4"></i> Open Terminal Session
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Incident Log -->
+    <section id="tab-incidents" class="hidden flex-col gap-4">
+      <div class="bg-cardBg border border-borderDark rounded-xl p-5 shadow-lg space-y-4">
+        
+        <!-- Header & Badges -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-borderDark pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">📋</span>
+            <div>
+              <h2 class="text-base font-bold text-white">Event & Outage History (Chronological)</h2>
+              <p class="text-xs text-slate-400">All historical outages, critical alerts, and recovery events recorded by Sentinel daemon</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="badge-incidents-count" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800">
+              Loading Events...
+            </span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+              ● Persistent Server Log
+            </span>
+          </div>
+        </div>
+
+        <!-- Filter & Search Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-subCard p-3 rounded-xl border border-borderDark text-xs">
+          <!-- Filters -->
+          <div class="flex items-center gap-1.5">
+            <button onclick="setIncidentFilter('all')" id="filter-btn-all" class="px-3 py-1 rounded text-xs font-bold bg-sky-600 text-white shadow">
+              All Events
+            </button>
+            <button onclick="setIncidentFilter('alerts')" id="filter-btn-alerts" class="px-3 py-1 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300">
+              🚨 Outages & Alerts Only
+            </button>
+            <button onclick="setIncidentFilter('recoveries')" id="filter-btn-recoveries" class="px-3 py-1 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300">
+              ✅ Recoveries Only
+            </button>
+          </div>
+
+          <!-- Search & Actions -->
+          <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+            <input type="text" id="incident-search" oninput="renderIncidents()" placeholder="🔍 Filter incidents..." class="bg-cardBg border border-borderDark rounded-lg px-3 py-1 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 w-44">
+            <button onclick="fetchIncidents()" class="flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold" title="Refresh Log">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+            </button>
+            <button onclick="exportIncidentsLog()" class="flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-400 font-semibold" title="Download Log">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
+            </button>
+          </div>
+        </div>
+
+        <!-- Scrollable Log Container -->
+        <div id="incidents-log" class="bg-subCard border border-borderDark rounded-xl p-3 font-mono text-xs text-slate-300 h-[480px] overflow-y-auto custom-scroll space-y-2">
+          <div class="text-center py-12 text-slate-400">Loading incident events from server...</div>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- Tab 5: User Management & Multi-App Permissions -->
+    <section id="tab-users" class="hidden flex-col gap-6">
+      
+      <!-- Top Stats & Info Bar -->
+      <div class="bg-cardBg border border-borderDark rounded-xl p-5 shadow-lg space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-borderDark pb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-purple-950/80 border border-purple-700/80 flex items-center justify-center text-purple-400 text-xl shadow">
+              👥
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                User Management & App Permissions
+              </h2>
+              <p class="text-xs text-slate-400">
+                Grant or revoke access to deployed applications across example.com. Drag and drop apps onto user cards or use quick actions.
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="users-stat-count" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800">
+              👥 Loading Users...
+            </span>
+            <span id="users-stat-apps" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+              📦 20 Apps Deployed
+            </span>
+            <button onclick="assignAllAppsToEveryone()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg transition active:scale-95">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Assign All Apps to Everyone
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-300">
+          <div class="bg-subCard p-3 rounded-xl border border-borderDark flex items-start gap-2.5">
+            <span class="text-sky-400 text-base">ℹ️</span>
+            <div>
+              <strong class="text-white">Default Access:</strong> Every registered user has default permission to <code class="text-cyan-400">app1.example.com</code>.
+            </div>
+          </div>
+          <div class="bg-subCard p-3 rounded-xl border border-borderDark flex items-start gap-2.5">
+            <span class="text-amber-400 text-base">🔒</span>
+            <div>
+              <strong class="text-white">Portal & SSO Enforcement:</strong> When restricted, apps show <span class="text-amber-300 font-semibold">"No Access"</span> on the portal and are gated by Caddy forward_auth.
+            </div>
+          </div>
+          <div class="bg-subCard p-3 rounded-xl border border-borderDark flex items-start gap-2.5">
+            <span class="text-purple-400 text-base">👑</span>
+            <div>
+              <strong class="text-white">Admin Privileges:</strong> Administrators have universal bypass across all 20 applications and cannot be banned.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Focused User Management Widget with User Pulldown -->
+      <div class="bg-cardBg border border-borderDark rounded-2xl p-6 shadow-xl space-y-6">
+        
+        <!-- User Selection & Global Controls Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-borderDark pb-5">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-xs uppercase font-black text-slate-400 tracking-wider flex items-center gap-1.5">
+              <i data-lucide="user-check" class="w-4 h-4 text-sky-400"></i> Select User:
+            </span>
+            <div class="relative">
+              <select id="user-selector" onchange="onUserSelectChange(this.value)" class="appearance-none bg-subCard border-2 border-sky-500/60 hover:border-sky-400 focus:border-sky-400 rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-white shadow-lg focus:outline-none focus:ring-2 focus:ring-sky-500/50 cursor-pointer min-w-[320px]">
+                <option value="">Loading users...</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-sky-400">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="fetchRegisteredUsersAndApps()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95" title="Refresh Users & Permissions">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+            </button>
+            <button onclick="sendRegistrationsSummaryEmail()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sky-300 text-xs font-semibold shadow transition active:scale-95" title="Send Summary to Admin Email">
+              <i data-lucide="mail" class="w-3.5 h-3.5"></i> Email Roster
+            </button>
+            <button onclick="assignAllAppsToEveryone()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg transition active:scale-95" title="Assign all apps to all users">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Assign All to Everyone
+            </button>
+          </div>
+        </div>
+
+        <!-- Selected User Dynamic Workspace -->
+        <div id="active-user-workspace" class="space-y-6">
+          <div class="text-center py-16 text-slate-400 flex flex-col items-center gap-3">
+            <i data-lucide="loader" class="w-8 h-8 animate-spin text-sky-400"></i>
+            <span class="font-medium text-sm">Loading user profile & permissions...</span>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Interactive Resource Breakdown Modal -->
+  <div id="modal-breakdown" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-cardBg border border-borderDark rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-borderDark flex items-center justify-between bg-subCard">
+        <div class="flex items-center gap-3">
+          <h2 id="modal-title" class="text-base font-bold text-white flex items-center gap-2">
+            <span>⚡</span> Resource Consumption Inspector
+          </h2>
+          <!-- Tab switchers inside modal -->
+          <div class="flex items-center gap-1.5 ml-2">
+            <button onclick="openBreakdown('cpu')" id="modal-btn-cpu" class="px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white">CPU</button>
+            <button onclick="openBreakdown('ram')" id="modal-btn-ram" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white">RAM</button>
+            <button onclick="openBreakdown('disk')" id="modal-btn-disk" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white">Disk</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="refreshModalBreakdown()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition" title="Refresh">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button onclick="closeModalBreakdown()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div id="modal-body" class="p-5 overflow-y-auto custom-scroll flex-1 space-y-5 text-xs">
+        <div class="text-center py-12 text-slate-400 flex flex-col items-center gap-2">
+          <i data-lucide="loader" class="w-6 h-6 animate-spin text-sky-400"></i>
+          <span>Querying live VPS forensic breakdown...</span>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs text-slate-400">
+        <span>Linux VPS (192.0.2.10) Live Subsystem</span>
+        <button onclick="closeModalBreakdown()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- IP Threat Inspector Modal -->
+  <div id="modal-ip-intel" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-cardBg border border-borderDark rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-borderDark flex items-center justify-between bg-subCard">
+        <h2 id="modal-ip-title" class="font-bold text-white flex items-center gap-2">
+          <i data-lucide="crosshair" class="w-4 h-4 text-red-400"></i> Forensic Profile: <span id="modal-ip-addr" class="text-sky-400 font-mono">--</span>
+        </h2>
+        <button onclick="closeIpModal()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-ip-body" class="p-5 overflow-y-auto custom-scroll flex-1 space-y-4 text-xs">
+        <!-- Loaded dynamically -->
+      </div>
+      <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs">
+        <div id="modal-ip-actions" class="flex items-center gap-2"></div>
+        <button onclick="closeIpModal()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reboot Confirmation Modal -->
+  <div id="modal-reboot" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-cardBg border border-red-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3 text-red-400">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        <h2 class="text-base font-bold text-white">Confirm Server Reboot (Linux VPS)</h2>
+      </div>
+      <p class="text-xs text-slate-300">
+        You are about to reboot the primary server <code class="bg-subCard px-1.5 py-0.5 rounded text-sky-400">192.0.2.10</code>.
+      </p>
+      <div class="bg-subCard border border-borderDark rounded-lg p-3 text-xs space-y-1.5 text-slate-300">
+        <div><strong>Expected Downtime:</strong> ~45 to 90 seconds</div>
+        <div><strong>Affected Services:</strong> Portal Hub, WebApp, AppTwo, Web App 3, Caddy Webserver, MariaDB</div>
+        <div class="text-amber-400">⚠️ All active SSH sessions and connections will be disconnected.</div>
+      </div>
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button onclick="closeRebootModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">
+          Cancel
+        </button>
+        <button onclick="confirmExecuteReboot()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg">
+          Yes, Reboot Server
+        </button>
+      </div>
+    </div>
+  <!-- TigerVNC Emergency Console Modal -->
+  <div id="modal-vnc" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-cardBg border border-amber-600/60 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-borderDark pb-3">
+        <div class="flex items-center gap-3 text-amber-400">
+          <div class="w-9 h-9 rounded-xl bg-amber-950/80 border border-amber-500/50 flex items-center justify-center">
+            <i data-lucide="monitor" class="w-5 h-5 text-amber-400"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-white">VPS Out-of-Band VNC Console</h2>
+            <p class="text-xs text-slate-400">Direct hypervisor hardware console (vps-node-01)</p>
+          </div>
+        </div>
+        <button onclick="closeVncModal()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-amber-950/30 border border-amber-800/50 rounded-xl p-3.5 text-xs text-amber-200/90 leading-relaxed space-y-1">
+        <div class="font-bold flex items-center gap-1.5 text-amber-300">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i> Out-of-Band Hypervisor Access
+        </div>
+        <p>
+          Connects directly to your VPS provider's virtualization node. It bypasses Linux SSH, UFW firewall rules, network stack failures, and Fail2ban locks. Use this whenever the server or SSH is unreachable.
+        </p>
+      </div>
+
+      <!-- Credentials Box -->
+      <div class="space-y-3 text-xs">
+        <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex items-center justify-between">
+          <div>
+            <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Host / Port</span>
+            <code id="vnc-host-txt" class="text-sky-400 font-mono font-bold text-sm">198.51.100.10:5900</code>
+          </div>
+          <button onclick="copyToClipboard('198.51.100.10:5900', this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+          </button>
+        </div>
+
+        <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex items-center justify-between">
+          <div>
+            <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Password</span>
+            <div class="flex items-center gap-2">
+              <span id="vnc-pwd-txt" class="text-emerald-400 font-mono font-bold text-sm tracking-wider">•••••••••••</span>
+              <button onclick="toggleVncPasswordVisibility()" class="text-slate-400 hover:text-white transition">
+                <i id="vnc-eye-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <button onclick="copyToClipboard('CHANGE_ME_VNC_PASSWORD', this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Password
+          </button>
+        </div>
+
+        <div class="bg-subCard border border-borderDark rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+          <div><strong>Local Client Path:</strong> <code class="text-slate-300">C:\Program Files\TigerVNC\vncviewer.exe</code></div>
+          <div><strong>One-Line Command:</strong> <code class="text-sky-300 select-all">& "C:\Program Files\TigerVNC\vncviewer.exe" 198.51.100.10:5900</code></div>
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <button onclick="closeVncModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">
+          Close
+        </button>
+        <button onclick="launchVncFromModal()" id="btn-launch-vnc-modal" class="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg shadow-amber-600/30 transition active:scale-95">
+          <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC (1-Click Auto-Login)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Logic -->
+  <script>
+    let countdownSec = 15;
+    let currentModalType = 'cpu';
+    let incidentLogs = [];
+
+    // Initialize icons
+    lucide.createIcons();
+
+    // Tab switching
+    function switchTab(tabId) {
+      ['monitors', 'threats', 'safeguards', 'integrity', 'actions', 'incidents', 'users'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (btn) {
+          btn.classList.remove('bg-sky-600', 'text-white', 'shadow');
+          btn.classList.add('text-slate-400');
+        }
+      });
+      const activeTab = document.getElementById(`tab-${tabId}`);
+      if (activeTab) {
+        activeTab.classList.remove('hidden');
+        activeTab.classList.add('flex');
+      }
+      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('bg-sky-600', 'text-white', 'shadow');
+      }
+      lucide.createIcons();
+      if (tabId === 'threats') fetchThreatStats();
+      if (tabId === 'safeguards') { fetchAlertConfig(); fetchRegisteredUsers(); }
+      if (tabId === 'integrity') fetchIntegrityStatus();
+      if (tabId === 'incidents') fetchIncidents();
+      if (tabId === 'users') fetchRegisteredUsersAndApps();
+    }
+
+    function openTerminalTab() {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.open_terminal) {
+        window.pywebview.api.open_terminal();
+        return;
+      }
+      switchTab('actions');
+    }
+
+    function openVncConsole() {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.open_vnc) {
+        window.pywebview.api.open_vnc().then(res => {
+          if (res && res.status === 'ok') {
+            showToast(`🖥️ TigerVNC launched! (Host: ${res.host} • Password in clipboard)`, 'success');
+          } else {
+            showVncModal();
+          }
+        }).catch(err => {
+          showVncModal();
+        });
+        return;
+      }
+      showVncModal();
+    }
+
+    function launchVncFromModal() {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.open_vnc) {
+        window.pywebview.api.open_vnc().then(res => {
+          showToast(`🖥️ TigerVNC launched! Password copied to clipboard.`, 'success');
+          closeVncModal();
+        }).catch(err => {
+          copyToClipboard('CHANGE_ME_VNC_PASSWORD');
+          showToast(`Password copied to clipboard. Run vncviewer 198.51.100.10:5900`, 'info');
+        });
+      } else {
+        copyToClipboard('CHANGE_ME_VNC_PASSWORD');
+        showToast(`Password copied to clipboard! Launch TigerVNC to 198.51.100.10:5900`, 'success');
+      }
+    }
+
+    function showVncModal() {
+      const modal = document.getElementById('modal-vnc');
+      if (modal) {
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function closeVncModal() {
+      const modal = document.getElementById('modal-vnc');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    let vncPasswordVisible = false;
+    function toggleVncPasswordVisibility() {
+      vncPasswordVisible = !vncPasswordVisible;
+      const pwdEl = document.getElementById('vnc-pwd-txt');
+      const iconEl = document.getElementById('vnc-eye-icon');
+      if (pwdEl) {
+        pwdEl.textContent = vncPasswordVisible ? 'CHANGE_ME_VNC_PASSWORD' : '•••••••••••';
+      }
+      if (iconEl) {
+        iconEl.setAttribute('data-lucide', vncPasswordVisible ? 'eye-off' : 'eye');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function copyToClipboard(text, btnElement) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showCopyFeedback(btnElement);
+        }).catch(() => {
+          fallbackCopy(text, btnElement);
+        });
+      } else {
+        fallbackCopy(text, btnElement);
+      }
+    }
+
+    function fallbackCopy(text, btnElement) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showCopyFeedback(btnElement);
+      } catch(e) {}
+      document.body.removeChild(ta);
+    }
+
+    function showCopyFeedback(btnElement) {
+      if (!btnElement) return;
+      const originalText = btnElement.innerHTML;
+      btnElement.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i> Copied!`;
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        btnElement.innerHTML = originalText;
+        if (window.lucide) lucide.createIcons();
+      }, 2000);
+    }
+
+    function showToast(msg, type = 'info') {
+      let toast = document.getElementById('app-floating-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'app-floating-toast';
+        document.body.appendChild(toast);
+      }
+      const bgClass = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-800 text-white border border-slate-700';
+      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-300 opacity-100 translate-y-0 ${bgClass}`;
+      toast.textContent = '';
+      const span = document.createElement('span');
+      span.textContent = String(msg ?? '');
+      toast.appendChild(span);
+      setTimeout(() => {
+        toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-300 opacity-0 translate-y-2 pointer-events-none';
+      }, 4000);
+    }
+
+    let serverWasDown = false;
+    let consecutiveHealthFailures = 0;
+    let audioCtx = null;
+
+    function playAlertBeep(isRecovery = false) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (isRecovery) {
+          osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.15); // A5
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.4);
+        } else {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(330, audioCtx.currentTime + 0.2);
+          gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.5);
+        }
+      } catch (e) {
+        // AudioContext may require user interaction
+      }
+    }
+
+    function handleServerOutage(err) {
+      const errMsg = (err && err.message) ? err.message : 'Connection Refused / Host Unreachable';
+      const badge = document.getElementById('badge-overall');
+      badge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-black bg-red-950 text-red-200 border-2 border-red-600 shadow-[0_0_15px_rgba(239,68,68,0.5)] animate-pulse";
+      badge.textContent = '';
+      const dot = document.createElement('span');
+      dot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
+      badge.appendChild(dot);
+      badge.appendChild(document.createTextNode(` 🚨 CRITICAL: ${String(errMsg).toUpperCase()}`));
+
+      document.getElementById('stat-monitors-count').textContent = `Monitors: 0/6 Offline (Host Unreachable)`;
+      document.getElementById('stat-health-pct').textContent = `System Health: 0.0%`;
+      document.getElementById('stat-avg-latency').textContent = `Avg Latency: TIMEOUT`;
+      document.getElementById('txt-last-checked').textContent = `Failed: ${new Date().toLocaleTimeString()}`;
+
+      // Reset Telemetry Header Bar
+      document.getElementById('telem-cpu').textContent = `⚡ CPU: OFFLINE`;
+      document.getElementById('telem-ram').textContent = `🧠 RAM: OFFLINE`;
+      document.getElementById('telem-disk').textContent = `💾 Disk: OFFLINE`;
+      document.getElementById('badge-kernel').textContent = `Kernel: Disconnected`;
+      document.getElementById('badge-conns').textContent = `Sockets: 0 Active`;
+
+      // Set Cards to Outage State
+      document.getElementById('card-cpu-val').textContent = `SERVER DOWN`;
+      document.getElementById('prog-cpu').style.width = `0%`;
+      document.getElementById('card-ram-val').textContent = `UNREACHABLE`;
+      document.getElementById('prog-ram').style.width = `0%`;
+      document.getElementById('card-disk-val').textContent = `NO RESPONSE`;
+      document.getElementById('prog-disk').style.width = `0%`;
+      document.getElementById('card-sys-val').textContent = `HOST OFFLINE`;
+
+      // Render Cards in Down State with Emergency VNC Rescue Banner
+      const container = document.getElementById('monitors-list');
+      const rescueBanner = `
+        <div class="col-span-full bg-amber-950/80 border-2 border-amber-500 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-amber-200 shadow-xl mb-1">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">🚨</span>
+            <div>
+              <div class="font-bold text-sm text-white">Outage / Firewall Block Detected</div>
+              <div class="text-xs text-amber-300">Out-of-band VPS TigerVNC Console is ready to rescue the host directly.</div>
+            </div>
+          </div>
+          <button onclick="openVncConsole()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
+            <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (198.51.100.10:5900)
+          </button>
+        </div>
+      `;
+      const defaultMonitors = [
+        { name: "VPS Ping (ICMP)", type: "ping", target: "192.0.2.10" },
+        { name: "SSH Port 22", type: "tcp", target: "192.0.2.10:22" },
+        { name: "Portal Hub (example.com)", type: "http", target: "https://example.com" },
+        { name: "Web App 1", type: "http", target: "https://app1.example.com" },
+        { name: "Web App 2", type: "http", target: "https://app2.example.com" },
+        { name: "Web App 3", type: "http", target: "https://app3.example.com" },
+      ];
+      container.innerHTML = rescueBanner + defaultMonitors.map(m => `
+        <div class="bg-red-950/40 border-2 border-red-800 rounded-xl p-4 flex items-center justify-between shadow-lg">
+          <div class="flex items-center gap-3">
+            <span class="w-3.5 h-3.5 rounded-full bg-red-500 animate-ping"></span>
+            <div>
+              <div class="font-bold text-sm text-red-200">${m.name}</div>
+              <div class="text-xs text-red-400/80">[${m.type.toUpperCase()}] ${m.target}</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="inline-block px-2.5 py-1 rounded text-xs font-black bg-red-900 text-white border border-red-600">
+              DOWN
+            </span>
+            <div class="text-[11px] text-red-300 mt-0.5">${errMsg}</div>
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+
+      if (!serverWasDown) {
+        serverWasDown = true;
+        playAlertBeep(false);
+        logIncident(`[CRITICAL OUTAGE] Host 192.0.2.10 is DOWN or unreachable! (${errMsg})`, 'alert');
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.notify) {
+          window.pywebview.api.notify("Linux VPS ALERT: Host 192.0.2.10 is DOWN!", "CRITICAL SERVER OUTAGE");
+        }
+      }
+    }
+
+    // Telemetry Poller
+    async function fetchTelemetry() {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        const res = await fetch('/api/telemetry', { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const d = await res.json();
+        
+        // Header Telemetry
+        document.getElementById('telem-cpu').textContent = `⚡ CPU: ${d.load_1m || '--'} (${d.cpu_cores || 8} vCPUs • ${d.cpu_pct || '--'})`;
+        document.getElementById('telem-ram').textContent = `🧠 RAM: ${d.ram_used || '--'}/${d.ram_total || '--'} (${d.ram_pct || '--'} • ${d.ram_avail || '--'} avail)`;
+        document.getElementById('telem-disk').textContent = `💾 Disk: ${d.disk_used || '--'}/${d.disk_total || '--'} (${d.disk_pct || '--'} • ${d.disk_avail || '--'} free)`;
+        document.getElementById('badge-kernel').textContent = `Kernel: ${d.kernel || 'Linux'}`;
+        document.getElementById('badge-conns').textContent = `TCP Sockets: ${d.connections || '--'} Active`;
+
+        // Dashboard Cards
+        document.getElementById('card-cpu-val').textContent = `Load: ${d.load_1m} (${d.cpu_pct} load)`;
+        document.getElementById('card-cpu-sub').textContent = `${d.cpu_cores} vCPUs • 1m: ${d.load_1m} | 5m: ${d.load_5m} | 15m: ${d.load_15m}`;
+        const cpuPctNum = parseFloat((d.cpu_pct || '0').replace('%', ''));
+        document.getElementById('prog-cpu').style.width = `${Math.min(100, Math.max(0, cpuPctNum))}%`;
+
+        document.getElementById('card-ram-val').textContent = `${d.ram_used} / ${d.ram_total} (${d.ram_pct})`;
+        document.getElementById('card-ram-sub').textContent = `${d.ram_avail} Available • ${d.ram_free} Free • ${d.ram_cache} Cache`;
+        const ramPctNum = parseFloat((d.ram_pct || '0').replace('%', ''));
+        document.getElementById('prog-ram').style.width = `${Math.min(100, Math.max(0, ramPctNum))}%`;
+
+        document.getElementById('card-disk-val').textContent = `${d.disk_used} / ${d.disk_total} (${d.disk_pct})`;
+        document.getElementById('card-disk-sub').textContent = `${d.disk_avail} Free Available • /dev/sda1 (ext4)`;
+        const diskPctNum = parseFloat((d.disk_pct || '0').replace('%', ''));
+        document.getElementById('prog-disk').style.width = `${Math.min(100, Math.max(0, diskPctNum))}%`;
+
+        document.getElementById('card-sys-val').textContent = `⏱️ ${d.uptime || '--'}`;
+
+      } catch (err) {
+        console.error("Telemetry fetch error:", err);
+      }
+    }
+
+    // Endpoints Health Poller
+    async function fetchEndpointsHealth() {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        const res = await fetch('/api/endpoints-health', { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        consecutiveHealthFailures = 0;
+
+        // Handle recovery if server was down previously
+        if (serverWasDown) {
+          serverWasDown = false;
+          playAlertBeep(true);
+          logIncident(`[RECOVERY] Linux VPS 192.0.2.10 is back ONLINE! All services responding.`, 'recovery');
+          if (window.pywebview && window.pywebview.api && window.pywebview.api.notify) {
+            window.pywebview.api.notify("Linux VPS: Host 192.0.2.10 has RECOVERED!", "SERVER RESTORED");
+          }
+        }
+
+        // Overall badge
+        const badge = document.getElementById('badge-overall');
+        if (data.status === 'healthy') {
+          badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800";
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ALL SYSTEMS OPERATIONAL (${data.up_count}/${data.total_monitors})`;
+        } else {
+          badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-red-950/80 text-red-400 border border-red-800";
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span> OUTAGE: ${data.down_count} OF ${data.total_monitors} DOWN`;
+        }
+
+        document.getElementById('stat-monitors-count').textContent = `Monitors: ${data.up_count}/${data.total_monitors} Operational`;
+        document.getElementById('stat-health-pct').textContent = `System Health: ${data.health_pct}%`;
+        document.getElementById('stat-avg-latency').textContent = `Avg Latency: ${data.avg_latency_ms} ms`;
+        document.getElementById('txt-last-checked').textContent = `Last check: ${data.timestamp.split(' ')[1]}`;
+
+        // Render Cards
+        const container = document.getElementById('monitors-list');
+        container.innerHTML = data.monitors.map(m => `
+          <div class="bg-cardBg border border-borderDark rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-3">
+              <span class="w-3 h-3 rounded-full ${m.is_up ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]' : 'bg-red-500 animate-ping'}"></span>
+              <div>
+                <div class="font-bold text-sm text-white">${m.name}</div>
+                <div class="text-xs text-slate-400">[${m.type.toUpperCase()}] ${m.target}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <span class="inline-block px-2 py-0.5 rounded text-xs font-bold ${m.is_up ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-red-950 text-red-400 border border-red-800'}">
+                  ${m.is_up ? `${m.latency_ms} ms` : 'DOWN'}
+                </span>
+                <div class="text-[11px] text-slate-400 mt-0.5">${m.message}</div>
+              </div>
+              ${m.type === 'http' ? `<a href="${m.target}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-400 text-xs font-semibold">🌐 Open</a>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        // Log to incident history
+        data.monitors.forEach(m => {
+          if (!m.is_up) {
+            logIncident(`[ALERT] ${m.name}: ${m.message}`, 'alert');
+          }
+        });
+
+      } catch (err) {
+        consecutiveHealthFailures++;
+        console.warn(`Endpoints health fetch failed (${consecutiveHealthFailures}/3):`, err);
+        if (consecutiveHealthFailures >= 3) {
+          handleServerOutage(err);
+        }
+      }
+    }
+
+    let currentIncidentFilter = 'all';
+
+    function setIncidentFilter(filter) {
+      currentIncidentFilter = filter;
+      ['all', 'alerts', 'recoveries'].forEach(f => {
+        const btn = document.getElementById(`filter-btn-${f}`);
+        if (btn) {
+          if (f === filter) {
+            btn.className = "px-3 py-1 rounded text-xs font-bold bg-sky-600 text-white shadow";
+          } else {
+            btn.className = "px-3 py-1 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300";
+          }
+        }
+      });
+      renderIncidents();
+    }
+
+    function escHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderIncidents() {
+      const el = document.getElementById('incidents-log');
+      if (!el) return;
+      const search = (document.getElementById('incident-search')?.value || '').toLowerCase().trim();
+
+      const filtered = incidentLogs.filter(line => {
+        if (!line) return false;
+        const lower = line.toLowerCase();
+        if (search && !lower.includes(search)) return false;
+        if (currentIncidentFilter === 'alerts' && !line.includes('[ALERT]') && !line.includes('[CRITICAL')) return false;
+        if (currentIncidentFilter === 'recoveries' && !line.includes('[RECOVERY]')) return false;
+        return true;
+      });
+
+      const countBadge = document.getElementById('badge-incidents-count');
+      if (countBadge) countBadge.textContent = `${filtered.length} of ${incidentLogs.length} Events`;
+
+      if (filtered.length === 0) {
+        el.innerHTML = `<div class="p-8 text-center text-slate-400">No matching incident events recorded.</div>`;
+        return;
+      }
+
+      el.innerHTML = filtered.map(line => {
+        const match = line.match(/^\[(.*?)\]\s*\[(.*?)\]\s*(.*)$/);
+        if (match) {
+          const [, timeStr, level, msg] = match;
+          const isAlert = level.includes('ALERT') || level.includes('OUTAGE') || level.includes('CRITICAL');
+          const isRecov = level.includes('RECOVERY');
+          return `
+            <div class="py-2 px-3 rounded-lg flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 ${isAlert ? 'bg-red-950/20 hover:bg-red-950/30 border-l-4 border-red-500' : isRecov ? 'bg-emerald-950/20 hover:bg-emerald-950/30 border-l-4 border-emerald-500' : 'bg-slate-800/30 border-l-4 border-slate-600'} transition">
+              <div class="flex items-start gap-2.5">
+                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${isAlert ? 'bg-red-900/90 text-red-200 border border-red-700' : isRecov ? 'bg-emerald-900/90 text-emerald-200 border border-emerald-700' : 'bg-slate-700 text-slate-300'}">
+                  ${escHtml(level)}
+                </span>
+                <span class="text-xs ${isAlert ? 'text-red-200 font-semibold' : isRecov ? 'text-emerald-200' : 'text-slate-200'}">${escHtml(msg)}</span>
+              </div>
+              <div class="text-[11px] font-mono text-slate-400 whitespace-nowrap">${escHtml(timeStr)}</div>
+            </div>
+          `;
+        }
+        return `<div class="py-1 px-3 text-slate-300">${escHtml(line)}</div>`;
+      }).join('');
+    }
+
+    async function fetchIncidents() {
+      try {
+        const res = await fetch('/api/incidents?limit=250');
+        if (!res.ok) return;
+        const d = await res.json();
+        const serverLogs = d.incidents || [];
+        if (serverLogs.length > 0) {
+          incidentLogs = serverLogs;
+          renderIncidents();
+        }
+      } catch (err) {
+        console.error("Incidents fetch error:", err);
+      }
+    }
+
+    function exportIncidentsLog() {
+      const blob = new Blob([incidentLogs.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vps-incidents-${new Date().toISOString().slice(0,10)}.log`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function logIncident(msg, level='info') {
+      const now = new Date().toLocaleTimeString();
+      incidentLogs.unshift(`[${now}] [${level.toUpperCase()}] ${msg}`);
+      if (incidentLogs.length > 300) incidentLogs.pop();
+      renderIncidents();
+    }
+
+    // Threat Stats
+    async function fetchThreatStats() {
+      try {
+        const res = await fetch('/api/stats');
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById('threat-attacks-24h').textContent = d.attacks_24h ? Number(d.attacks_24h).toLocaleString() : '--';
+        document.getElementById('threat-active-bans').textContent = d.active_bans_count || '--';
+        document.getElementById('telem-bans').textContent = `🛡️ Active Bans: ${d.active_bans_count || '--'}`;
+
+        const topIps = d.top_ips || [];
+        if (topIps.length > 0) {
+          document.getElementById('threat-top-origin').textContent = topIps[0].country || 'Global';
+        }
+
+        const tbody = document.getElementById('threat-table-body');
+        tbody.innerHTML = topIps.map(ip => `
+          <tr class="hover:bg-slate-800/50 transition">
+            <td class="px-4 py-3 font-mono font-bold text-sky-400">${ip.ip}</td>
+            <td class="px-4 py-3 font-bold">${Number(ip.count).toLocaleString()}</td>
+            <td class="px-4 py-3">${ip.country || 'Unknown'}</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${ip.is_banned ? 'bg-red-950 text-red-400 border border-red-800' : 'bg-slate-800 text-slate-400'}">
+                ${ip.is_banned ? 'BANNED' : 'MONITORED'}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <button onclick="inspectIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-sky-400 font-semibold mr-1.5">
+                Inspect
+              </button>
+              ${ip.is_banned 
+                ? `<button onclick="unbanIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-emerald-700 text-emerald-400">Unban</button>`
+                : `<button onclick="banIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-semibold">Ban</button>`
+              }
+            </td>
+          </tr>
+        `).join('');
+
+      } catch (err) {
+        console.error("Threat stats fetch error:", err);
+      }
+    }
+
+    // Resource Breakdown Modal
+    async function openBreakdown(type) {
+      currentModalType = type;
+      document.getElementById('modal-breakdown').classList.remove('hidden');
+
+      // Update button highlights
+      ['cpu', 'ram', 'disk'].forEach(t => {
+        const b = document.getElementById(`modal-btn-${t}`);
+        if (t === type) {
+          b.className = "px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white";
+        } else {
+          b.className = "px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white";
+        }
+      });
+
+      const titles = {
+        cpu: "⚡ CPU Load & Cores Consumption",
+        ram: "🧠 System RAM Memory Consumption",
+        disk: "💾 Root Disk Storage Consumption"
+      };
+      document.getElementById('modal-title').innerHTML = `<span>⚡</span> ${titles[type] || 'Resource Breakdown'}`;
+      
+      const body = document.getElementById('modal-body');
+      body.innerHTML = `
+        <div class="text-center py-12 text-slate-400 flex flex-col items-center gap-2">
+          <i data-lucide="loader" class="w-6 h-6 animate-spin text-sky-400"></i>
+          <span>Querying live VPS forensic breakdown...</span>
+        </div>
+      `;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch(`/api/breakdown?type=${type}`);
+        if (!res.ok) throw new Error("HTTP error " + res.status);
+        const data = await res.json();
+        
+        if (type === 'cpu') renderCpuBreakdown(data);
+        else if (type === 'ram') renderRamBreakdown(data);
+        else if (type === 'disk') renderDiskBreakdown(data);
+      } catch (err) {
+        body.innerHTML = `<div class="p-4 bg-red-950/80 border border-red-800 rounded-lg text-red-400 font-bold">Failed to load breakdown: ${err.message}</div>`;
+      }
+    }
+
+    function refreshModalBreakdown() {
+      openBreakdown(currentModalType);
+    }
+
+    function closeModalBreakdown() {
+      document.getElementById('modal-breakdown').classList.add('hidden');
+    }
+
+    function renderCpuBreakdown(d) {
+      const body = document.getElementById('modal-body');
+      body.innerHTML = `
+        <!-- Headline Card -->
+        <div class="bg-subCard border border-borderDark rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-lg font-bold text-sky-400">CPU Load: ${d.load_1m} (${d.load_pct} Capacity)</span>
+            <span class="px-2 py-0.5 rounded text-xs font-bold ${parseFloat(d.load_pct) > 85 ? 'bg-red-950 text-red-400' : 'bg-emerald-950 text-emerald-400'}">
+              ${parseFloat(d.load_pct) > 85 ? 'OVERLOADED' : 'NORMAL'}
+            </span>
+          </div>
+          <div class="text-slate-400">
+            Cores: <strong>${d.cores} Dedicated vCPUs</strong> | Averages: 1m=${d.load_1m}, 5m=${d.load_5m}, 15m=${d.load_15m} | Model: ${d.model || 'AMD EPYC'}
+          </div>
+        </div>
+
+        <!-- Docker Containers -->
+        ${d.containers && d.containers.length > 0 ? `
+          <div class="space-y-2">
+            <h4 class="font-bold text-white text-sm">🐳 Active Docker Containers (Live CPU)</h4>
+            <div class="bg-subCard border border-borderDark rounded-xl divide-y divide-borderDark">
+              ${d.containers.map(c => `
+                <div class="p-3 flex items-center justify-between">
+                  <span class="font-bold text-white">● ${c.name}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="px-2 py-0.5 rounded bg-sky-950 text-sky-400 font-bold">${c.cpu}</span>
+                    <span class="text-slate-400">RAM: ${c.mem} | PIDs: ${c.pids}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Top Processes -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-white text-sm">⚡ Top System Processes Consuming CPU (Sorted by %CPU)</h4>
+          <div class="bg-subCard border border-borderDark rounded-xl overflow-x-auto">
+            <table class="w-full text-left">
+              <thead class="bg-slate-900/80 text-slate-400 border-b border-borderDark text-[11px]">
+                <tr>
+                  <th class="px-3 py-2">PID</th>
+                  <th class="px-3 py-2">USER</th>
+                  <th class="px-3 py-2 text-sky-400">%CPU</th>
+                  <th class="px-3 py-2">%MEM</th>
+                  <th class="px-3 py-2">TIME</th>
+                  <th class="px-3 py-2">COMMAND</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-borderDark font-mono text-[11px]">
+                ${(d.processes || []).map(p => `
+                  <tr class="hover:bg-slate-800/40">
+                    <td class="px-3 py-1.5 text-slate-400">${p.pid}</td>
+                    <td class="px-3 py-1.5">${p.user}</td>
+                    <td class="px-3 py-1.5 text-sky-400 font-bold">${p.cpu}</td>
+                    <td class="px-3 py-1.5 text-slate-400">${p.mem}</td>
+                    <td class="px-3 py-1.5 text-slate-500">${p.time}</td>
+                    <td class="px-3 py-1.5 text-slate-200 truncate max-w-md" title="${p.cmd}">${p.name} — ${p.cmd}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRamBreakdown(d) {
+      const s = d.summary || {};
+      const body = document.getElementById('modal-body');
+      body.innerHTML = `
+        <div class="bg-subCard border border-borderDark rounded-xl p-4 space-y-2">
+          <div class="text-lg font-bold text-purple-400">RAM Usage: ${s.used} / ${s.total} (${s.pct} Used)</div>
+          <div class="text-slate-400">Available: <strong>${s.available}</strong> | Free: ${s.free} | Buffers/Cache: ${s.cache} | Total Installed: ${s.total}</div>
+        </div>
+
+        ${d.containers && d.containers.length > 0 ? `
+          <div class="space-y-2">
+            <h4 class="font-bold text-white text-sm">🐳 Active Docker Containers (Live Memory Usage)</h4>
+            <div class="bg-subCard border border-borderDark rounded-xl divide-y divide-borderDark">
+              ${d.containers.map(c => `
+                <div class="p-3 flex items-center justify-between">
+                  <span class="font-bold text-white">● ${c.name}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-400 font-bold">${c.mem}</span>
+                    <span class="text-slate-400">CPU: ${c.cpu} | PIDs: ${c.pids}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="space-y-2">
+          <h4 class="font-bold text-white text-sm">🧠 Top Memory Consuming Processes (Sorted by Resident Set Size)</h4>
+          <div class="bg-subCard border border-borderDark rounded-xl overflow-x-auto">
+            <table class="w-full text-left">
+              <thead class="bg-slate-900/80 text-slate-400 border-b border-borderDark text-[11px]">
+                <tr>
+                  <th class="px-3 py-2">PID</th>
+                  <th class="px-3 py-2">USER</th>
+                  <th class="px-3 py-2 text-purple-400">RSS MEM</th>
+                  <th class="px-3 py-2">%MEM</th>
+                  <th class="px-3 py-2">%CPU</th>
+                  <th class="px-3 py-2">COMMAND</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-borderDark font-mono text-[11px]">
+                ${(d.processes || []).map(p => `
+                  <tr class="hover:bg-slate-800/40">
+                    <td class="px-3 py-1.5 text-slate-400">${p.pid}</td>
+                    <td class="px-3 py-1.5">${p.user}</td>
+                    <td class="px-3 py-1.5 text-purple-400 font-bold">${p.rss}</td>
+                    <td class="px-3 py-1.5 text-slate-400">${p.mem}</td>
+                    <td class="px-3 py-1.5 text-slate-400">${p.cpu}</td>
+                    <td class="px-3 py-1.5 text-slate-200 truncate max-w-md" title="${p.cmd}">${p.name} — ${p.cmd}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDiskBreakdown(d) {
+      const s = d.summary || {};
+      const body = document.getElementById('modal-body');
+      body.innerHTML = `
+        <div class="bg-subCard border border-borderDark rounded-xl p-4 space-y-2">
+          <div class="text-lg font-bold text-emerald-400">Root Disk Storage: ${s.used} Used of ${s.size} (${s.pct} Full)</div>
+          <div class="text-slate-400">Filesystem: <strong>${s.filesystem} (${s.type})</strong> mounted on ${s.mount} | Free Available: <strong>${s.avail}</strong></div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-bold text-white text-sm">📁 Major Storage Categories & Directories (What is Consuming Disk)</h4>
+          <div class="bg-subCard border border-borderDark rounded-xl divide-y divide-borderDark">
+            ${(d.directories || []).map(dir => `
+              <div class="p-3 flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-white">${dir.name}</div>
+                  <div class="text-slate-400 text-[11px]">${dir.path} • ${dir.desc}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded bg-emerald-950 text-emerald-400 font-mono font-bold">${dir.size}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        ${d.docker_summary && d.docker_summary.length > 0 ? `
+          <div class="space-y-2">
+            <h4 class="font-bold text-white text-sm">🐳 Docker Engine Storage Summary</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${d.docker_summary.map(item => `
+                <div class="bg-subCard border border-borderDark rounded-lg p-3">
+                  <div class="text-slate-400 text-[11px] font-semibold">${item.type}</div>
+                  <div class="text-sky-400 font-bold text-sm my-0.5">${item.size}</div>
+                  <div class="text-[10px] text-slate-500">Total: ${item.total} | Active: ${item.active}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${d.docker_images && d.docker_images.length > 0 ? `
+          <div class="space-y-2">
+            <h4 class="font-bold text-white text-sm">📦 Top Docker Container Images on Disk</h4>
+            <div class="bg-subCard border border-borderDark rounded-xl divide-y divide-borderDark font-mono text-[11px]">
+              ${d.docker_images.map(img => `
+                <div class="p-2.5 flex items-center justify-between">
+                  <span class="text-slate-300">${img.name}</span>
+                  <span class="text-emerald-400 font-bold">${img.size}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    // IP Inspection
+    async function inspectIp(ip) {
+      document.getElementById('modal-ip-intel').classList.remove('hidden');
+      document.getElementById('modal-ip-addr').textContent = ip;
+      const body = document.getElementById('modal-ip-body');
+      body.innerHTML = '<div class="text-center py-8 text-slate-400">Querying threat records & traceroute...</div>';
+
+      try {
+        const res = await fetch(`/api/ip-info?ip=${ip}`);
+        const data = await res.json();
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-2 bg-subCard p-3 rounded-lg border border-borderDark">
+            <div>Country: <strong>${data.country || 'Unknown'}</strong></div>
+            <div>ISP / Org: <strong>${data.isp || 'Unknown'}</strong></div>
+            <div>Total Attacks: <strong>${data.total_attempts || '--'}</strong></div>
+            <div>Classification: <strong>${data.entity_classification || 'Untrusted Perimeter'}</strong></div>
+          </div>
+          <div>
+            <h5 class="font-bold text-white mb-1">Traceroute Path</h5>
+            <pre class="bg-slate-900 p-2.5 rounded border border-borderDark text-[10px] text-sky-400 overflow-x-auto">${data.traceroute || 'Route data pending...'}</pre>
+          </div>
+        `;
+        document.getElementById('modal-ip-actions').innerHTML = `
+          <button onclick="banIp('${ip}')" class="px-3 py-1 rounded bg-red-600 text-white font-bold">Ban IP</button>
+        `;
+      } catch (e) {
+        body.innerHTML = `<div class="text-red-400">Failed to load IP profile.</div>`;
+      }
+    }
+
+    function closeIpModal() {
+      document.getElementById('modal-ip-intel').classList.add('hidden');
+    }
+
+    async function banIp(ip) {
+      if (!confirm(`Ban IP ${ip} on Fail2Ban firewall?`)) return;
+      await fetch('/api/ban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
+      fetchThreatStats();
+    }
+
+    async function unbanIp(ip) {
+      if (!confirm(`Unban IP ${ip}?`)) return;
+      await fetch('/api/unban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
+      fetchThreatStats();
+    }
+
+    async function autoBanOffenders() {
+      if (!confirm("Auto-ban all attacking IPs with >= 50 attempts?")) return;
+      const res = await fetch('/api/auto-ban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({threshold: 50}) });
+      const data = await res.json();
+      alert(`Auto-ban complete! Banned ${data.count || 0} IPs.`);
+      fetchThreatStats();
+    }
+
+    // Reboot controls
+    function promptReboot() {
+      document.getElementById('modal-reboot').classList.remove('hidden');
+    }
+    function closeRebootModal() {
+      document.getElementById('modal-reboot').classList.add('hidden');
+    }
+    async function confirmExecuteReboot() {
+      closeRebootModal();
+      alert("Reboot signal dispatched to VPS! The server will restart now.");
+      await fetch('/api/action', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({action: 'reboot'}) });
+    }
+
+    async function triggerServiceAction(action) {
+      if (!confirm(`Execute ${action} on Linux VPS?`)) return;
+      const res = await fetch('/api/action', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({action}) });
+      const data = await res.json();
+      alert(data.message || "Action executed");
+      fetchEndpointsHealth();
+    }
+
+    // Alert & Safeguards Logic
+    async function fetchAlertConfig() {
+      try {
+        const res = await fetch('/api/alert-config');
+        if (!res.ok) return;
+        const d = await res.json();
+        const cfg = d.config || {};
+        
+        const autoSdToggle = document.getElementById('toggle-auto-shutdown');
+        if (autoSdToggle) autoSdToggle.checked = !!cfg.auto_shutdown_on_critical;
+
+        const emailInput = document.getElementById('input-alert-email');
+        if (emailInput && (!emailInput.value || emailInput.value === 'admin@example.com')) {
+          emailInput.value = cfg.alert_email || 'admin@example.com';
+        }
+
+        const gotifyBadge = document.getElementById('badge-gotify-status');
+        if (gotifyBadge) {
+          if (cfg.has_gotify_token) {
+            gotifyBadge.textContent = '✓ Token Active (' + (cfg.gotify_token_masked || '••••') + ')';
+            gotifyBadge.className = 'text-[10px] text-emerald-400 font-semibold';
+          } else {
+            gotifyBadge.textContent = '⚠️ Token Needed';
+            gotifyBadge.className = 'text-[10px] text-amber-400 font-semibold';
+          }
+        }
+
+        const passBadge = document.getElementById('badge-smtp-saved');
+        if (passBadge) {
+          if (cfg.has_smtp_pass) {
+            passBadge.textContent = '✓ Password Saved (' + (cfg.smtp_pass_masked || '••••') + ')';
+            passBadge.className = 'text-[10px] text-emerald-400 font-semibold';
+          } else {
+            passBadge.textContent = '⚠️ Password Needed';
+            passBadge.className = 'text-[10px] text-amber-400 font-semibold';
+          }
+        }
+      } catch (err) {
+        console.error("Alert config fetch error:", err);
+      }
+    }
+
+    async function saveAlertConfig() {
+      const autoSd = document.getElementById('toggle-auto-shutdown').checked;
+      const email = document.getElementById('input-alert-email').value.trim();
+      const pass = document.getElementById('input-smtp-pass').value.trim();
+      const gotifyToken = document.getElementById('input-gotify-token')?.value.trim();
+
+      const payload = {
+        auto_shutdown_on_critical: autoSd,
+        alert_email: email,
+        registration_email: email,
+        gotify_enabled: true
+      };
+      if (pass) {
+        payload.smtp_pass = pass;
+      }
+      if (gotifyToken) {
+        payload.gotify_token = gotifyToken;
+      }
+
+      try {
+        const res = await fetch('/api/update-alert-config', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (d.success) {
+          alert(`✓ Alert Configuration Saved!\n\n• Auto-Shutdown on Critical: ${autoSd ? 'ENABLED' : 'DISABLED'}\n• Alert Email: ${email}\n• Gotify Push: ENABLED (https://gotify.example.com)\n• App Password: ${pass ? 'Updated' : 'Preserved'}`);
+          fetchAlertConfig();
+          const tField = document.getElementById('input-gotify-token');
+          if (tField) tField.value = '';
+          const pField = document.getElementById('input-smtp-pass');
+          if (pField) pField.value = '';
+        } else {
+          alert("Failed to save configuration: " + (d.error || "Unknown error"));
+        }
+      } catch (err) {
+        alert("Error saving alert configuration: " + err.message);
+      }
+    }
+
+    async function testAlertEndpoint(type) {
+      const typeLabels = { email: "Email", gotify: "Gotify Push", sms: "Gotify Push / SMS", all: "Email & Gotify Push" };
+      alert(`Dispatching test ${typeLabels[type] || type} alert from Linux VPS...`);
+      try {
+        const res = await fetch('/api/test-alert', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({type})
+        });
+        const d = await res.json();
+        if (d.success) {
+          alert(`✓ Test alert dispatched successfully!\n\nResults:\n${JSON.stringify(d.results, null, 2)}`);
+        } else {
+          alert(`Test alert dispatch failed: ${d.error || JSON.stringify(d)}`);
+        }
+      } catch (err) {
+        alert("Error sending test alert: " + err.message);
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const p = document.getElementById('input-smtp-pass');
+      if (p) p.type = p.type === 'password' ? 'text' : 'password';
+    }
+
+    function toggleGotifyTokenVisibility() {
+      const p = document.getElementById('input-gotify-token');
+      if (p) p.type = p.type === 'password' ? 'text' : 'password';
+    }
+
+    // ==========================================
+    // USER MANAGEMENT & APP PERMISSIONS LOGIC
+    // ==========================================
+    let allRegisteredUsers = [];
+    let allAvailableApps = [];
+
+    const APP_COLOR_STYLES = {
+      cyan: { bg: 'bg-cyan-950/80', border: 'border-cyan-800', text: 'text-cyan-400', badge: 'bg-cyan-950 text-cyan-400 border-cyan-800' },
+      emerald: { bg: 'bg-emerald-950/80', border: 'border-emerald-800', text: 'text-emerald-400', badge: 'bg-emerald-950 text-emerald-400 border-emerald-800' },
+      amber: { bg: 'bg-amber-950/80', border: 'border-amber-800', text: 'text-amber-400', badge: 'bg-amber-950 text-amber-400 border-amber-800' },
+      sky: { bg: 'bg-sky-950/80', border: 'border-sky-800', text: 'text-sky-400', badge: 'bg-sky-950 text-sky-400 border-sky-800' },
+      purple: { bg: 'bg-purple-950/80', border: 'border-purple-800', text: 'text-purple-400', badge: 'bg-purple-950 text-purple-400 border-purple-800' },
+      pink: { bg: 'bg-pink-950/80', border: 'border-pink-800', text: 'text-pink-400', badge: 'bg-pink-950 text-pink-400 border-pink-800' },
+      teal: { bg: 'bg-teal-950/80', border: 'border-teal-800', text: 'text-teal-400', badge: 'bg-teal-950 text-teal-400 border-teal-800' },
+      indigo: { bg: 'bg-indigo-950/80', border: 'border-indigo-800', text: 'text-indigo-400', badge: 'bg-indigo-950 text-indigo-400 border-indigo-800' },
+      violet: { bg: 'bg-violet-950/80', border: 'border-violet-800', text: 'text-violet-400', badge: 'bg-violet-950 text-violet-400 border-violet-800' },
+      blue: { bg: 'bg-blue-950/80', border: 'border-blue-800', text: 'text-blue-400', badge: 'bg-blue-950 text-blue-400 border-blue-800' },
+      orange: { bg: 'bg-orange-950/80', border: 'border-orange-800', text: 'text-orange-400', badge: 'bg-orange-950 text-orange-400 border-orange-800' },
+      lime: { bg: 'bg-lime-950/80', border: 'border-lime-800', text: 'text-lime-400', badge: 'bg-lime-950 text-lime-400 border-lime-800' },
+      red: { bg: 'bg-red-950/80', border: 'border-red-800', text: 'text-red-400', badge: 'bg-red-950 text-red-400 border-red-800' },
+      rose: { bg: 'bg-rose-950/80', border: 'border-rose-800', text: 'text-rose-400', badge: 'bg-rose-950 text-rose-400 border-rose-800' },
+      yellow: { bg: 'bg-yellow-950/80', border: 'border-yellow-800', text: 'text-yellow-400', badge: 'bg-yellow-950 text-yellow-400 border-yellow-800' },
+      slate: { bg: 'bg-slate-900', border: 'border-slate-700', text: 'text-slate-300', badge: 'bg-slate-900 text-slate-300 border-slate-700' }
+    };
+
+    async function fetchRegisteredUsersAndApps() {
+      const container = document.getElementById('user-cards-container');
+      try {
+        const res = await fetch('/api/registered-users');
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+        }
+        const d = await res.json();
+        allRegisteredUsers = d.users || [];
+        allAvailableApps = d.apps || [];
+
+        // Update stats
+        const statCount = document.getElementById('users-stat-count');
+        if (statCount) statCount.textContent = `👥 ${allRegisteredUsers.length} Registered Players`;
+        const statApps = document.getElementById('users-stat-apps');
+        if (statApps) statApps.textContent = `📦 ${allAvailableApps.length} Apps Deployed`;
+        const countBadge = document.getElementById('badge-registered-count');
+        if (countBadge) countBadge.textContent = `👥 ${allRegisteredUsers.length} Registered Players`;
+
+        // Render user selector and active workspace
+        renderUserSelectorDropdown();
+        renderSelectedUserWorkspace();
+
+        // Also update table in Safeguards tab if present
+        const tbody = document.getElementById('registered-users-body');
+        if (tbody) {
+          tbody.innerHTML = allRegisteredUsers.map(u => `
+            <tr class="hover:bg-slate-800/40 transition font-mono">
+              <td class="px-4 py-2 text-slate-400">#${u.id}</td>
+              <td class="px-4 py-2 font-bold text-sky-400 font-sans">${escapeHtml(u.gamertag)}</td>
+              <td class="px-4 py-2 font-sans">${escapeHtml(u.real_name || '—')}</td>
+              <td class="px-4 py-2 text-slate-300">${escapeHtml(u.email)}</td>
+              <td class="px-4 py-2 text-slate-400">${u.created_at}</td>
+            </tr>
+          `).join('');
+        }
+      } catch (err) {
+        console.error("fetchRegisteredUsersAndApps error:", err);
+        if (container) {
+          container.innerHTML = `
+            <div class="text-center py-8 px-4 bg-red-950/30 border border-red-800/50 rounded-xl text-red-300 space-y-2">
+              <div class="font-bold text-sm">Failed to load users & permissions: ${escapeHtml(err.message)}</div>
+              <p class="text-xs text-slate-400">Endpoint /api/registered-users could not be reached.</p>
+              <button onclick="fetchRegisteredUsersAndApps()" class="mt-2 px-3 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold">
+                Retry Now
+              </button>
+            </div>
+          `;
+        }
+      }
+    }
+
+    async function fetchRegisteredUsers() {
+      return fetchRegisteredUsersAndApps();
+    }
+
+    let selectedUserId = null;
+    let draggedAppId = null;
+    let dragSourceZone = null;
+
+    function renderUserSelectorDropdown() {
+      const select = document.getElementById('user-selector');
+      if (!select) return;
+
+      if (!allRegisteredUsers || allRegisteredUsers.length === 0) {
+        select.innerHTML = '<option value="">No registered users found</option>';
+        selectedUserId = null;
+        return;
+      }
+
+      // If selectedUserId is not set or not in current list, pick the first user (prefer non-admin)
+      if (!selectedUserId || !allRegisteredUsers.some(u => u.id === selectedUserId)) {
+        const nonAdmin = allRegisteredUsers.find(u => !u.is_admin);
+        selectedUserId = nonAdmin ? nonAdmin.id : allRegisteredUsers[0].id;
+      }
+
+      select.innerHTML = allRegisteredUsers.map(u => {
+        const isAdmin = Boolean(u.is_admin);
+        const isBanned = Boolean(u.is_banned);
+        const prefix = isAdmin ? '👑 ' : (isBanned ? '🚫 ' : '👤 ');
+        const badge = isAdmin ? '[Admin]' : (isBanned ? '[Suspended]' : '[Active]');
+        const appCount = Array.isArray(u.permissions) ? u.permissions.length : 1;
+        return `<option value="${u.id}" ${u.id === selectedUserId ? 'selected' : ''}>
+          ${prefix}${escapeHtml(u.gamertag)} (${escapeHtml(u.email)}) - ${badge} (${appCount} apps)
+        </option>`;
+      }).join('');
+      select.value = String(selectedUserId);
+    }
+
+    function onUserSelectChange(val) {
+      if (!val) return;
+      selectedUserId = parseInt(val, 10);
+      renderSelectedUserWorkspace();
+    }
+
+    function renderSelectedUserWorkspace() {
+      const container = document.getElementById('active-user-workspace');
+      if (!container) return;
+
+      if (!allRegisteredUsers || allRegisteredUsers.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-500 bg-subCard rounded-xl border border-borderDark">
+            No registered users found in the system.
+          </div>
+        `;
+        return;
+      }
+
+      const u = allRegisteredUsers.find(x => x.id === selectedUserId);
+      if (!u) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-500 bg-subCard rounded-xl border border-borderDark">
+            Please select a user from the dropdown above.
+          </div>
+        `;
+        return;
+      }
+
+      const isBanned = Boolean(u.is_banned);
+      const isAdmin = Boolean(u.is_admin);
+      const userPerms = Array.isArray(u.permissions) ? u.permissions : ['webapp'];
+      const permsCount = userPerms.length;
+      const totalAppsCount = allAvailableApps.length;
+
+      // Apps assigned vs unassigned (available)
+      const assignedApps = userPerms.map(permId => {
+        return allAvailableApps.find(a => a.id === permId) || { id: permId, name: permId, color: 'slate', icon: 'fa-solid fa-cube' };
+      });
+      const availableApps = allAvailableApps.filter(a => !userPerms.includes(a.id));
+
+      container.innerHTML = `
+        <!-- User Profile Card -->
+        <div class="bg-subCard border ${isBanned ? 'border-red-800/80 bg-red-950/20' : 'border-borderDark'} rounded-2xl p-5 shadow space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-2xl ${isAdmin ? 'bg-purple-950 border-purple-700 text-purple-300' : (isBanned ? 'bg-red-950 border-red-700 text-red-300' : 'bg-slate-800 border-slate-700 text-sky-400')} border-2 flex items-center justify-center text-2xl font-bold shrink-0 shadow-lg">
+                ${isAdmin ? '👑' : (isBanned ? '🚫' : (u.gamertag ? u.gamertag[0].toUpperCase() : '👤'))}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h3 class="text-lg font-bold text-white">${escapeHtml(u.gamertag)}</h3>
+                  ${isAdmin ? '<span class="text-[11px] uppercase font-bold text-purple-300 bg-purple-950/90 border border-purple-700 px-2.5 py-0.5 rounded-full shadow">👑 Administrator</span>' : ''}
+                  ${isBanned ? '<span class="text-[11px] uppercase font-bold text-red-300 bg-red-950/90 border border-red-700 px-2.5 py-0.5 rounded-full shadow">🚫 Account Suspended</span>' : '<span class="text-[11px] uppercase font-bold text-emerald-300 bg-emerald-950/90 border border-emerald-700 px-2.5 py-0.5 rounded-full shadow">✅ Active Account</span>'}
+                  <span class="text-[11px] font-semibold text-slate-400 bg-cardBg border border-borderDark px-2.5 py-0.5 rounded-full">
+                    ID #${u.id}
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400 mt-1.5">
+                  <span><i class="fa-solid fa-id-card text-slate-500 mr-1"></i>${escapeHtml(u.real_name || 'No Real Name')}</span>
+                  <span>&bull;</span>
+                  <span class="font-mono text-sky-400"><i class="fa-solid fa-envelope text-slate-500 mr-1"></i>${escapeHtml(u.email)}</span>
+                  <span>&bull;</span>
+                  <span><i class="fa-solid fa-calendar-day text-slate-500 mr-1"></i>Joined: ${u.created_at || 'Recently'}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Action Buttons for User -->
+            <div class="flex flex-wrap items-center gap-2">
+              ${!isAdmin ? `
+                <button onclick="assignAllAppsToUser(${u.id})" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md transition active:scale-95" title="Grant access to all 20 applications">
+                  <i class="fa-solid fa-bolt text-amber-300"></i> Assign All (${totalAppsCount})
+                </button>
+                <button onclick="resetUserToDefault(${u.id})" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold shadow transition active:scale-95" title="Reset to WebApp default only">
+                  <i class="fa-solid fa-rotate-left"></i> Reset Default
+                </button>
+                <button onclick="toggleUserBan(${u.id}, ${isBanned}, '${escapeHtml(u.gamertag)}')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl ${isBanned ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-red-900/80 hover:bg-red-800 text-red-200 border border-red-700'} text-xs font-semibold shadow transition active:scale-95">
+                  <i class="fa-solid ${isBanned ? 'fa-check' : 'fa-ban'}"></i> ${isBanned ? 'Unban User' : 'Ban User'}
+                </button>
+              ` : `
+                <div class="flex items-center gap-2 px-3.5 py-2 bg-purple-950/80 border border-purple-700 rounded-xl text-purple-300 text-xs font-bold shadow">
+                  <i class="fa-solid fa-shield-halved text-purple-400"></i> Universal Bypass Enabled (Admin)
+                </div>
+              `}
+            </div>
+          </div>
+
+          ${isAdmin ? `
+            <div class="bg-purple-950/30 border border-purple-800/60 rounded-xl p-3 text-xs text-purple-200 flex items-center gap-2.5">
+              <i class="fa-solid fa-circle-info text-purple-400 text-sm"></i>
+              <span>This user is an administrator and automatically has unrestricted access to all current and future applications without individual assignments.</span>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Bidirectional Drag-and-Drop Assignment Screen -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          <!-- Column 1 / Zone: ASSIGNED APPLICATIONS (In User Access) -->
+          <div class="bg-subCard border border-borderDark rounded-2xl p-5 shadow space-y-3 flex flex-col">
+            <div class="flex items-center justify-between border-b border-borderDark pb-3">
+              <div>
+                <h4 class="text-sm font-bold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  Assigned Applications (${permsCount} / ${totalAppsCount})
+                </h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  Apps this user can access. Drag out to Available to revoke, or click ✕. Drop new apps here to grant.
+                </p>
+              </div>
+            </div>
+
+            <!-- Drop Target Zone: Assigned -->
+            <div id="zone-assigned" 
+                 ondragover="onZoneDragOver(event, 'assigned')" 
+                 ondragleave="onZoneDragLeave(event, 'assigned')" 
+                 ondrop="onZoneDrop(event, 'assigned', ${u.id})"
+                 class="border-2 border-dashed border-slate-700 hover:border-emerald-500/80 rounded-xl p-4 min-h-[240px] bg-cardBg/70 flex flex-wrap content-start gap-2.5 transition-all duration-200">
+              
+              ${assignedApps.length === 0 ? `
+                <div class="w-full text-center py-10 text-slate-500 text-xs">
+                  No apps assigned yet. Drag apps from the right to assign.
+                </div>
+              ` : assignedApps.map(app => {
+                const isDefault = app.id === 'webapp';
+                const theme = APP_COLOR_STYLES[app.color] || APP_COLOR_STYLES.cyan;
+                return `
+                  <div draggable="true"
+                       ondragstart="onAppChipDragStart(event, '${app.id}', 'assigned')"
+                       title="Drag out to Available to revoke access"
+                       class="flex items-center gap-2 px-3 py-2 rounded-xl ${theme.bg} border ${theme.border} hover:border-sky-400 text-xs font-semibold cursor-grab active:cursor-grabbing hover:scale-105 transition-all select-none shadow group">
+                    <i class="fa-solid fa-grip-vertical text-slate-500 group-hover:text-slate-300 text-[10px]"></i>
+                    <i class="${app.icon} ${theme.text} text-sm"></i>
+                    <span class="text-white">${escapeHtml(app.name)}</span>
+                    ${isDefault ? `
+                      <span class="text-[9px] uppercase font-bold text-cyan-300 bg-cyan-900/60 px-1.5 py-0.5 rounded border border-cyan-700/60" title="WebApp is granted by default to all users">
+                        DEFAULT
+                      </span>
+                    ` : `
+                      <button onclick="revokeAppFromUser(${u.id}, '${app.id}')" 
+                              class="text-slate-400 hover:text-red-400 p-0.5 ml-1 transition" 
+                              title="Revoke access">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                      </button>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+
+              <div class="w-full text-[11px] text-slate-500 italic pt-2 flex items-center justify-center gap-1.5 select-none pointer-events-none border-t border-slate-800/80 mt-auto">
+                <i class="fa-solid fa-arrow-down-to-bracket text-emerald-400/80"></i>
+                <span>Drop apps here to grant access</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 2 / Zone: AVAILABLE APPLICATIONS (Palette / Out of Access) -->
+          <div class="bg-subCard border border-borderDark rounded-2xl p-5 shadow space-y-3 flex flex-col">
+            <div class="flex items-center justify-between border-b border-borderDark pb-3">
+              <div>
+                <h4 class="text-sm font-bold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                  Available Applications (${availableApps.length} Unassigned)
+                </h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  Apps not yet assigned. Drag into Assigned to grant, or click ➕. Drop assigned apps here to revoke.
+                </p>
+              </div>
+            </div>
+
+            <!-- Drop Target Zone: Available -->
+            <div id="zone-available" 
+                 ondragover="onZoneDragOver(event, 'available')" 
+                 ondragleave="onZoneDragLeave(event, 'available')" 
+                 ondrop="onZoneDrop(event, 'available', ${u.id})"
+                 class="border-2 border-dashed border-slate-700 hover:border-sky-500/80 rounded-xl p-4 min-h-[240px] bg-cardBg/70 flex flex-wrap content-start gap-2.5 transition-all duration-200">
+              
+              ${availableApps.length === 0 ? `
+                <div class="w-full text-center py-10 text-emerald-400 text-xs font-semibold">
+                  🎉 All 20 applications are assigned to this user!
+                </div>
+              ` : availableApps.map(app => {
+                const theme = APP_COLOR_STYLES[app.color] || APP_COLOR_STYLES.cyan;
+                return `
+                  <div draggable="true"
+                       ondragstart="onAppChipDragStart(event, '${app.id}', 'available')"
+                       title="Drag into Assigned or click + to grant access"
+                       class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-sky-400 text-xs font-semibold cursor-grab active:cursor-grabbing hover:scale-105 transition-all select-none shadow group">
+                    <i class="fa-solid fa-grip-vertical text-slate-500 group-hover:text-slate-300 text-[10px]"></i>
+                    <i class="${app.icon} ${theme.text} text-sm"></i>
+                    <span class="text-slate-300 group-hover:text-white">${escapeHtml(app.name)}</span>
+                    <button onclick="grantAppToUser(${u.id}, '${app.id}')" 
+                            class="text-sky-400 hover:text-sky-300 bg-sky-950/80 hover:bg-sky-900 px-1.5 py-0.5 rounded text-[10px] font-bold border border-sky-800 transition ml-1" 
+                            title="Quick Grant">
+                      <i class="fa-solid fa-plus mr-0.5"></i> Add
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+
+              <div class="w-full text-[11px] text-slate-500 italic pt-2 flex items-center justify-center gap-1.5 select-none pointer-events-none border-t border-slate-800/80 mt-auto">
+                <i class="fa-solid fa-arrow-down-to-bracket text-sky-400/80"></i>
+                <span>Drop apps here to revoke access</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      `;
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Bidirectional Drag-and-drop event handlers
+    function onAppChipDragStart(e, appId, sourceZone) {
+      draggedAppId = appId;
+      dragSourceZone = sourceZone;
+      e.dataTransfer.setData('text/plain', appId);
+      e.dataTransfer.setData('source-zone', sourceZone);
+      e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function onZoneDragOver(e, zoneName) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const el = document.getElementById(`zone-${zoneName}`);
+      if (el) {
+        if (zoneName === 'assigned') {
+          el.classList.add('border-emerald-400', 'bg-emerald-950/30', 'scale-[1.01]');
+        } else {
+          el.classList.add('border-sky-400', 'bg-sky-950/30', 'scale-[1.01]');
+        }
+      }
+    }
+
+    function onZoneDragLeave(e, zoneName) {
+      const el = document.getElementById(`zone-${zoneName}`);
+      if (el) {
+        el.classList.remove('border-emerald-400', 'bg-emerald-950/30', 'border-sky-400', 'bg-sky-950/30', 'scale-[1.01]');
+      }
+    }
+
+    async function onZoneDrop(e, targetZone, userId) {
+      e.preventDefault();
+      onZoneDragLeave(e, 'assigned');
+      onZoneDragLeave(e, 'available');
+
+      const appId = e.dataTransfer.getData('text/plain') || draggedAppId;
+      const sourceZone = e.dataTransfer.getData('source-zone') || dragSourceZone;
+
+      if (!appId) return;
+      if (sourceZone === targetZone) return; // Dropped in the same zone, no-op
+
+      if (targetZone === 'assigned' && sourceZone === 'available') {
+        // Dragged into assigned zone: GRANT
+        await grantAppToUser(userId, appId);
+      } else if (targetZone === 'available' && sourceZone === 'assigned') {
+        // Dragged into available zone: REVOKE
+        if (appId === 'webapp') {
+          alert('WebApp is the default application and cannot be removed.');
+          return;
+        }
+        await revokeAppFromUser(userId, appId);
+      }
+    }
+
+    // Permission API calls
+    async function grantAppToUser(userId, appId) {
+      try {
+        const res = await fetch('/api/update-user-permissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: userId, action: 'grant', app_id: appId })
+        });
+        const d = await res.json();
+        if (d.success) {
+          await fetchRegisteredUsersAndApps();
+        } else {
+          alert('Failed to grant app: ' + (d.error || JSON.stringify(d)));
+        }
+      } catch (err) {
+        alert('Error granting app: ' + err.message);
+      }
+    }
+
+    async function revokeAppFromUser(userId, appId) {
+      try {
+        const res = await fetch('/api/update-user-permissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: userId, action: 'revoke', app_id: appId })
+        });
+        const d = await res.json();
+        if (d.success) {
+          await fetchRegisteredUsersAndApps();
+        } else {
+          alert('Failed to revoke app: ' + (d.error || JSON.stringify(d)));
+        }
+      } catch (err) {
+        alert('Error revoking app: ' + err.message);
+      }
+    }
+
+    async function assignAllAppsToUser(userId) {
+      try {
+        const res = await fetch('/api/update-user-permissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: userId, action: 'assign_all' })
+        });
+        const d = await res.json();
+        if (d.success) {
+          await fetchRegisteredUsersAndApps();
+        } else {
+          alert('Failed to assign all apps: ' + (d.error || JSON.stringify(d)));
+        }
+      } catch (err) {
+        alert('Error assigning all apps: ' + err.message);
+      }
+    }
+
+    async function resetUserToDefault(userId) {
+      try {
+        const res = await fetch('/api/update-user-permissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: userId, action: 'revoke_all' })
+        });
+        const d = await res.json();
+        if (d.success) {
+          await fetchRegisteredUsersAndApps();
+        } else {
+          alert('Failed to reset user to default: ' + (d.error || JSON.stringify(d)));
+        }
+      } catch (err) {
+        alert('Error resetting user: ' + err.message);
+      }
+    }
+
+    async function assignAllAppsToEveryone() {
+      if (!confirm('Are you sure you want to assign ALL 20 applications to ALL registered users?')) return;
+      try {
+        const res = await fetch('/api/update-user-permissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'assign_all_everyone' })
+        });
+        const d = await res.json();
+        if (d.success) {
+          alert('✓ Successfully assigned all 20 applications to everyone!');
+          await fetchRegisteredUsersAndApps();
+        } else {
+          alert('Failed to assign all apps to everyone: ' + (d.error || JSON.stringify(d)));
+        }
+      } catch (err) {
+        alert('Error assigning all apps to everyone: ' + err.message);
+      }
+    }
+
+    async function toggleUserBan(userId, isCurrentlyBanned, username) {
+      let action = isCurrentlyBanned ? 'unban' : 'ban';
+      let reason = '';
+      if (!isCurrentlyBanned) {
+        reason = prompt(`Enter reason for banning ${username}:`, 'Suspended by administrator');
+        if (reason === null) return; // User cancelled
+      } else {
+        if (!confirm(`Are you sure you want to unban ${username}?`)) return;
+      }
+
+      try {
+        const res = await fetch('/api/update-user-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: userId, action: action, reason: reason })
+        });
+        const d = await res.json();
+        if (d.success) {
+          await fetchRegisteredUsersAndApps();
+        } else {
+          alert('Failed to update ban status: ' + (d.error || JSON.stringify(d)));
+        }
+      } catch (err) {
+        alert('Error updating user status: ' + err.message);
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    async function sendRegistrationsSummaryEmail() {
+      if (!confirm("Email current WebApp registrations roster to admin@example.com?")) return;
+      try {
+        const res = await fetch('/api/send-registrations-summary', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({})
+        });
+        const d = await res.json();
+        if (d.success) {
+          alert(`✓ Summary of ${d.count || 0} registered players emailed to admin@example.com!`);
+        } else {
+          alert("Failed to email summary.");
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+
+    // File Integrity & SSH Sessions Logic
+    async function fetchIntegrityStatus() {
+      try {
+        const res = await fetch('/api/integrity-status');
+        if (!res.ok) return;
+        const d = await res.json();
+        
+        const countEl = document.getElementById('badge-fim-count');
+        if (countEl) countEl.textContent = `${(d.watched_files_count || 3139).toLocaleString()} Watched Files`;
+
+        const sessions = d.active_sessions || [];
+        const trustedIps = new Set(d.trusted_ips || []);
+        const sBody = document.getElementById('ssh-sessions-body');
+        if (sBody) {
+          if (sessions.length === 0) {
+            sBody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No active external SSH connections.</td></tr>`;
+          } else {
+            sBody.innerHTML = sessions.map(s => {
+              const isTrusted = trustedIps.has(s.ip);
+              return `
+                <tr class="hover:bg-slate-800/40 font-mono">
+                  <td class="px-4 py-2 font-bold ${s.user === 'root' ? 'text-amber-400' : 'text-slate-200'}">${s.user}</td>
+                  <td class="px-4 py-2 font-bold ${isTrusted ? 'text-emerald-400' : 'text-red-400'}">
+                    ${s.ip} ${isTrusted ? '<span class="text-[10px] text-emerald-500 font-sans">(Trusted)</span>' : '<span class="text-[10px] text-red-500 font-sans font-bold">⚠️ UNTRUSTED</span>'}
+                  </td>
+                  <td class="px-4 py-2 text-slate-400">${s.tty || 'pts/0'}</td>
+                  <td class="px-4 py-2 text-slate-400">${s.pid}</td>
+                  <td class="px-4 py-2 text-slate-400 font-sans">${s.login_time || 'Active'}</td>
+                  <td class="px-4 py-2 text-right font-sans">
+                    ${!isTrusted ? `<button onclick="trustIp('${s.ip}')" class="px-2 py-1 rounded bg-slate-700 hover:bg-emerald-700 text-emerald-400 font-semibold text-[11px] mr-1">Trust IP</button>` : ''}
+                    <button onclick="killSession('${s.pid}')" class="px-2 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-semibold text-[11px]">Kill Session</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+
+        const events = d.recent_alerts || [];
+        const eBody = document.getElementById('integrity-events-body');
+        if (eBody) {
+          if (events.length === 0) {
+            eBody.innerHTML = `<div class="text-center py-6 text-slate-400">All watched files match baseline hash integrity.</div>`;
+          } else {
+            eBody.innerHTML = events.slice(0, 15).map(e => `
+              <div class="py-2 flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${e.severity === 'CRITICAL' ? 'bg-red-950 text-red-400 border border-red-800' : e.severity === 'HIGH' ? 'bg-amber-950 text-amber-400 border border-amber-800' : 'bg-slate-800 text-slate-400'}">
+                      ${e.severity || 'INFO'}
+                    </span>
+                    <span class="font-bold text-slate-200">${e.target_path || e.event_type}</span>
+                    <span class="text-slate-500 text-[11px]">${e.action || 'CHECK'}</span>
+                  </div>
+                  <div class="text-slate-400 text-[11px] mt-0.5">${e.details || ''}</div>
+                </div>
+                <div class="text-[10px] text-slate-500 whitespace-nowrap">${e['@timestamp'] ? new Date(e['@timestamp']).toLocaleTimeString() : ''}</div>
+              </div>
+            `).join('');
+          }
+        }
+      } catch (err) {
+        console.error("Integrity fetch error:", err);
+      }
+    }
+
+    async function rebaselineFim() {
+      if (!confirm("Re-compute baseline SHA256 hashes for all 3,139 watched system and web files?")) return;
+      try {
+        const res = await fetch('/api/rebaseline-fim', { method: 'POST' });
+        const d = await res.json();
+        alert(`✓ Baseline re-computed for ${d.watched_files_count || 0} files.`);
+        fetchIntegrityStatus();
+      } catch (err) {
+        alert("Rebaseline error: " + err.message);
+      }
+    }
+
+    async function killSession(pid) {
+      if (!confirm(`Terminate SSH session PID ${pid}?`)) return;
+      try {
+        await fetch('/api/kill-session', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({pid})
+        });
+        fetchIntegrityStatus();
+      } catch (err) {
+        alert("Error killing session: " + err.message);
+      }
+    }
+
+    async function trustIp(ip) {
+      if (!confirm(`Add IP ${ip} to trusted admin whitelist?`)) return;
+      try {
+        await fetch('/api/trust-ip', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ip})
+        });
+        fetchIntegrityStatus();
+      } catch (err) {
+        alert("Error trusting IP: " + err.message);
+      }
+    }
+
+    function testAlert() {
+      testAlertEndpoint('all');
+    }
+
+    async function triggerCheckNow() {
+      const btn = document.getElementById('btn-check-now');
+      btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Checking...`;
+      lucide.createIcons();
+      countdownSec = 15;
+      await Promise.all([fetchEndpointsHealth(), fetchTelemetry(), fetchAlertConfig()]);
+      btn.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Check Now`;
+      lucide.createIcons();
+    }
+
+    // Countdown and Periodic loops
+    setInterval(() => {
+      countdownSec--;
+      if (countdownSec <= 0) {
+        countdownSec = 15;
+        fetchTelemetry();
+        fetchEndpointsHealth();
+      }
+      document.getElementById('txt-countdown').textContent = `• Next check: ${countdownSec}s`;
+    }, 1000);
+
+    // Initial load
+    fetchTelemetry();
+    fetchEndpointsHealth();
+    fetchAlertConfig();
+    fetchIncidents();
+    fetchRegisteredUsersAndApps();
+  </script>
+</body>
+</html>

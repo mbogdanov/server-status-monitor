@@ -1,0 +1,111 @@
+# Server Status Monitor & VPS Security Sentinel
+
+![Server Status Monitor Dashboard](docs/screenshot-dashboard.png)
+
+A lightweight, self-hosted **Linux VPS Monitor, Threat Intelligence Sentinel, and Windows Desktop Control Center** built with Python, CustomTkinter, pywebview, and Tailwind CSS.
+
+Monitor uptime (ICMP, TCP, HTTP/HTTPS), inspect live CPU/RAM/Disk processes, track perimeter attacks (SSH brute-force, Fail2Ban, reverse-proxy probes), monitor file integrity (FIM), and dispatch instant email/SMS/toast alerts — all from a clean web dashboard or native Windows system-tray desktop app.
+
+---
+
+## Features
+
+- **Multi-Protocol Uptime Monitoring (`monitor_engine.py`)**
+  - Concurrent ICMP ping, TCP port probes (e.g. SSH port 22), and HTTP/HTTPS endpoint checks with configurable check intervals, timeouts, and failure thresholds.
+- **Native Windows Desktop & System Tray App (`app.py`, `desktop_app.py`, `gui.py`, `tray_manager.py`)**
+  - Dynamic green / yellow / red system-tray status icons, hover latency tooltips, Windows toast notifications (`notifier.py`), optional start-with-Windows toggle, and both a native CustomTkinter UI and a pywebview Edge WebView2 wrapper.
+- **Deep Resource Inspector (`resource_inspector_dialog.py`, `remote_ops.py`)**
+  - Live CPU, memory, and disk usage breakdown across running processes and containers over SSH.
+- **Elastic Security Sentinel & File Integrity Daemon (`ingestor.py`, `dispatcher.py`)**
+  - Ingests SSH brute-force attempts, Fail2Ban bans, and web probes into Elasticsearch (`127.0.0.1:9200`).
+  - Real-time File Integrity Monitoring (FIM) for critical system files (`/root/.ssh/authorized_keys`, `/etc/passwd`, `/etc/sudoers`, `/etc/crontab`, reverse-proxy configs) and project directories.
+  - Active SSH session monitoring with trusted-IP allowlisting, instant SMTP/SMS alert dispatch, and optional emergency lockdown.
+- **Web Control Center (`web_index.html`)**
+  - Responsive dark-mode control panel with live service health, threat feed, IP route tracing, service restart controls, and out-of-band VNC console launcher.
+
+---
+
+## Project Structure
+
+| File | Purpose |
+| --- | --- |
+| `app.py` | Main launcher for the CustomTkinter desktop app & tray icon |
+| `desktop_app.py` | Native pywebview (Edge WebView2) wrapper connected to the web dashboard |
+| `gui.py` | Full CustomTkinter desktop dashboard UI |
+| `web_index.html` | Self-hosted web dashboard frontend |
+| `monitor_engine.py` | Multi-threaded ICMP, TCP, and HTTP/HTTPS health checker |
+| `remote_ops.py` | SSH remote operations & Sentinel API client |
+| `resource_inspector_dialog.py` | Live CPU, RAM, and filesystem process inspector dialog |
+| `ingestor.py` | Linux VPS security sentinel & FIM daemon (JSON API on `127.0.0.1:9201`) |
+| `dispatcher.py` | SMTP email / SMS alert & emergency lockdown dispatcher |
+| `notifier.py` | Windows toast & audio alert notifier |
+| `tray_manager.py` | System tray icon & quick-actions manager |
+| `config.py` / `config.example.json` | Configuration loader and sample monitor definitions |
+
+---
+
+## Quick Start
+
+### 1. Clone & Install Dependencies
+
+```bash
+git clone https://github.com/<your-username>/server-status-monitor.git
+cd server-status-monitor
+pip install -r requirements.txt
+```
+
+### 2. Configure Your Server & Endpoints
+
+Copy the example config and environment template:
+
+```bash
+cp config.example.json config.json
+cp .env.example .env
+```
+
+Edit `config.json` with your server's IP/hostname and HTTP endpoints, and configure the environment variables in `.env.example`:
+
+- `MONITOR_BASE_URL` & `MONITOR_API_KEY` — Dashboard URL and optional API key (injected as an `X-Monitor-Api-Key` header via an authenticated single-use loopback proxy; never placed in URLs).
+- `SENTINEL_API_TOKEN` — Shared token required by `ingestor.py` (`X-Sentinel-Token` header) and passed securely by `remote_ops.py` over SSH `stdin` (never in process arguments).
+- `VPS_HOST`, `VNC_HOST`, `VNC_PASS` — Server host and optional out-of-band VNC rescue console settings.
+- `TRUSTED_IPS` & `WATCHED_DIRECTORIES` — Admin allowlist and FIM directories monitored by `ingestor.py`.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `ALERT_EMAIL` — Outbound alert settings for `dispatcher.py`.
+
+> **Security Note:** Never commit `config.json`, `.env`, `alert_config.json`, or `*.pwd` files. They are excluded via `.gitignore`.
+
+### 3. Run the Desktop Monitor (Windows)
+
+- **CustomTkinter Desktop App:**
+  ```bash
+  export SENTINEL_API_TOKEN="<same-token-as-vps>"
+  python app.py
+  ```
+- **WebView2 Desktop Wrapper:**
+  ```bash
+  export MONITOR_BASE_URL="https://monitor.example.com"
+  export MONITOR_API_KEY="<optional-api-key>"
+  python desktop_app.py
+  ```
+- **Optional Desktop Shortcut:**
+  ```bash
+  python create_desktop_shortcut.py
+  ```
+
+### 4. Run the Security Sentinel Daemon (Linux VPS)
+
+Deploy `ingestor.py` and `dispatcher.py` on your Linux VPS (with Elasticsearch listening on `127.0.0.1:9200` if using attack indexing) and run via `systemd`:
+
+```bash
+export SENTINEL_API_TOKEN="$(openssl rand -hex 32)"
+export TRUSTED_IPS="127.0.0.1,::1,<your-admin-ip>"
+export WATCHED_DIRECTORIES="/etc/systemd/system,/etc/cron.d,/var/www"
+python3 ingestor.py
+```
+
+> **Note on Optional Server Components:** `web_index.html` connects to `/api/...` routes served by your web backend/reverse proxy, and the deep hardware breakdown dialog (`resource_inspector_dialog.py`) invokes `/usr/local/bin/server_resource_inspector.py` on the VPS when installed. Core multi-protocol uptime monitoring (`app.py`, `monitor_engine.py`) works standalone out of the box.
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

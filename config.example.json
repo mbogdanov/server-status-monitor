@@ -1,0 +1,61 @@
+{
+    "server_name": "Linux VPS (example.com)",
+    "server_host": "192.0.2.10",
+    "check_interval": 30,
+    "failure_threshold": 2,
+    "sound_alerts": true,
+    "toast_notifications": true,
+    "minimize_to_tray": true,
+    "start_minimized": false,
+    "start_with_windows": false,
+    "timeout_seconds": 6,
+    "monitors": [
+        {
+            "id": "ping-vps",
+            "name": "VPS Ping (ICMP)",
+            "type": "ping",
+            "target": "192.0.2.10",
+            "enabled": true
+        },
+        {
+            "id": "ssh-vps",
+            "name": "SSH Port 22",
+            "type": "tcp",
+            "target": "192.0.2.10",
+            "port": 22,
+            "enabled": true
+        },
+        {
+            "id": "portal-web",
+            "name": "Portal Hub (example.com)",
+            "type": "http",
+            "target": "https://example.com",
+            "expected_status": 200,
+            "enabled": true
+        },
+        {
+            "id": "webapp-web",
+            "name": "Web App 1",
+            "type": "http",
+            "target": "https://app1.example.com",
+            "expected_status": 200,
+            "enabled": true
+        },
+        {
+            "id": "apptwo-web",
+            "name": "Web App 2",
+            "type": "http",
+            "target": "https://app2.example.com",
+            "expected_status": 200,
+            "enabled": true
+        },
+        {
+            "id": "rpg-web",
+            "name": "Web App 3",
+            "type": "http",
+            "target": "https://app3.example.com",
+            "expected_status": 200,
+            "enabled": true
+        }
+    ]
+}

@@ -1,0 +1,29 @@
+# Local configuration & secrets
+.env
+config.json
+alert_config.json
+*.pwd
+*.key
+*.pem
+
+# Runtime logs & state
+*.log
+*.db
+*.sqlite
+*.sqlite3
+geoip_cache.json
+ingestor_state.json
+trusted_ips.json
+fim_baseline.json
+
+# Python & IDE caches
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.vscode/
+.idea/
+dist/
+build/
+*.spec
