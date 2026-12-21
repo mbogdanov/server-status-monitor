@@ -7,9 +7,12 @@ Elastic Security Sentinel v3.0: Threat Intelligence, Host Intrusion & File Integ
 - Exposes high-speed JSON API on 127.0.0.1:9201.
 """
 
+import atexit
+import concurrent.futures
 from datetime import datetime, timezone
 import hashlib
 import hmac
+import http.client
 import http.server
 import ipaddress
 import json
@@ -17,7 +20,9 @@ import os
 import re
 import signal
 import socketserver
+import ssl
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -50,8 +55,25 @@ def _validate_ip_str(raw: str) -> str:
     except ValueError:
         return ""
 
+# GeoIP lookup & concurrency controls (stdlib-only)
+GEOIP_HOST = "ipwho.is"
+GEOIP_REQUEST_TIMEOUT = 2.5
+GEOIP_BATCH_BUDGET = 3.5
+GEOIP_MAX_WORKERS = 8
+GEOIP_NEGATIVE_CACHE_TTL = 60.0
+GEOIP_CACHE_SAVE_INTERVAL = 30.0
+
 # In-memory GeoIP cache & state
 geoip_cache = {}
+geoip_lock = threading.Lock()
+_cache_io_lock = threading.Lock()
+_geoip_negative_cache = {}
+_geoip_inflight = {}
+_geoip_cache_dirty = False
+_geoip_last_save_ts = 0.0
+_geoip_tls = threading.local()
+_GEOIP_SSL_CONTEXT = ssl.create_default_context()
+
 trusted_ips = set(filter(None, os.environ.get("TRUSTED_IPS", "127.0.0.1,::1").split(",")))
 fim_baseline = {}
 fim_lock = threading.Lock()
@@ -77,21 +99,64 @@ MONITORED_EXTENSIONS = {
 
 
 def load_cache():
-    global geoip_cache
+    global geoip_cache, _geoip_cache_dirty
     if os.path.exists(CACHE_FILE):
         try:
             with open(CACHE_FILE, "r", encoding="utf-8") as f:
-                geoip_cache = json.load(f)
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                with geoip_lock:
+                    geoip_cache = loaded
+                    _geoip_cache_dirty = False
         except Exception as e:
             print(f"Error loading GeoIP cache: {e}")
 
 
 def save_cache():
+    global _geoip_cache_dirty, _geoip_last_save_ts
+    with geoip_lock:
+        snapshot = dict(geoip_cache)
+        _geoip_cache_dirty = False
+        _geoip_last_save_ts = time.monotonic()
+
+    tmp_path = None
     try:
-        with open(CACHE_FILE, "w", encoding="utf-8") as f:
-            json.dump(geoip_cache, f)
+        with _cache_io_lock:
+            cache_dir = os.path.dirname(CACHE_FILE) or "."
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=cache_dir,
+                prefix=".geoip_cache_",
+                suffix=".tmp",
+                delete=False,
+            ) as tmp_file:
+                tmp_path = tmp_file.name
+                json.dump(snapshot, tmp_file)
+                tmp_file.flush()
+                os.fsync(tmp_file.fileno())
+            os.replace(tmp_path, CACHE_FILE)
+            tmp_path = None
     except Exception as e:
         print(f"Error saving GeoIP cache: {e}")
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
+def _maybe_save_cache(force: bool = False):
+    should_save = False
+    now = time.monotonic()
+    with geoip_lock:
+        if _geoip_cache_dirty and (force or (now - _geoip_last_save_ts) >= GEOIP_CACHE_SAVE_INTERVAL):
+            should_save = True
+    if should_save:
+        save_cache()
+
+
+atexit.register(_maybe_save_cache, True)
 
 
 def load_trusted_ips():
@@ -134,7 +199,16 @@ def save_state(state: dict):
         print(f"Error saving state: {e}")
 
 
-def get_geoip(ip: str) -> dict:
+def _geoip_fallback() -> dict:
+    return {
+        "country": "Unknown", "country_code": "UN", "city": "Unknown",
+        "isp": "Unknown", "org": "Unknown", "as": "Unknown", "hosting": False,
+        "proxy": False, "mobile": False, "entity_type": "Unknown Network",
+    }
+
+
+def _geoip_static_lookup(ip: str):
+    """Returns a GeoIP dict immediately for local/private/invalid IPs, or None if external lookup is needed."""
     if not ip or ip in ("127.0.0.1", "localhost", "::1", "local"):
         return {
             "country": "Localhost", "country_code": "LOC", "city": "Local System",
@@ -147,11 +221,6 @@ def get_geoip(ip: str) -> dict:
             "isp": "Private", "org": "LAN", "as": "Private", "hosting": False,
             "proxy": False, "mobile": False, "entity_type": "Private Network",
         }
-
-    if ip in geoip_cache:
-        return geoip_cache[ip]
-
-    # Query GeoIP over HTTPS (never send observed IPs over plaintext HTTP)
     safe_ip = _validate_ip_str(ip)
     if not safe_ip:
         return {
@@ -159,66 +228,259 @@ def get_geoip(ip: str) -> dict:
             "isp": "Unknown", "org": "Unknown", "as": "", "hosting": False,
             "proxy": False, "mobile": False, "entity_type": "Unknown",
         }
-    url = f"https://ipwho.is/{safe_ip}"
-    try:
-      req = urllib.request.Request(url, headers={"User-Agent": "ElasticSentinel/3.0"})
-      with urllib.request.urlopen(req, timeout=4) as resp:
-        data = json.loads(resp.read().decode())
-        if data.get("success") is True:
-          conn_info = data.get("connection") or {}
-          sec_info = data.get("security") or {}
-          isp_str = conn_info.get("isp", "")
-          org_str = conn_info.get("org", "")
-          as_str = str(conn_info.get("asn", ""))
-          is_hosting = bool(sec_info.get("hosting", False))
-          is_proxy = bool(sec_info.get("proxy", False) or sec_info.get("vpn", False) or sec_info.get("tor", False))
-          is_mobile = False
-          data["countryCode"] = data.get("country_code", "")
-          data["regionName"] = data.get("region", "")
-          data["reverse"] = conn_info.get("domain", "")
+    return None
 
-          if is_proxy:
-            entity_type = "🔒 VPN / Anonymizer Proxy"
-          elif is_hosting:
-            entity_type = "🏢 Data Center / Cloud Hosting (Bot / Scraper Infrastructure)"
-          elif is_mobile:
-            entity_type = "📱 Mobile Cellular Network"
-          elif any(
-              term in (isp_str + " " + org_str).lower()
-              for term in ["comcast", "spectrum", "verizon", "att", "telecom", "broadband", "fiber", "residential"]
-          ):
-            entity_type = "🏠 Residential Broadband (Home Router / ISP Subscriber)"
-          else:
-            entity_type = "🏢 Business / Enterprise Network"
 
-          res = {
-              "country": data.get("country", "Unknown"),
-              "country_code": data.get("countryCode", "UN"),
-              "region": data.get("regionName", "Unknown"),
-              "city": data.get("city", "Unknown"),
-              "isp": isp_str or "Unknown",
-              "org": org_str or isp_str or "Unknown",
-              "as": as_str or "Unknown",
-              "reverse_dns": data.get("reverse") or "None",
-              "hosting": is_hosting,
-              "proxy": is_proxy,
-              "mobile": is_mobile,
-              "entity_type": entity_type,
-          }
-          geoip_cache[ip] = res
-          if len(geoip_cache) % 10 == 0:
-            save_cache()
-          return res
-    except Exception as e:
-      print(f"GeoIP lookup failed for {ip}: {e}")
+def _close_thread_geoip_conn():
+    conn = getattr(_geoip_tls, "conn", None)
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:
+            pass
+        _geoip_tls.conn = None
 
-    fallback = {
-        "country": "Unknown", "country_code": "UN", "city": "Unknown",
-        "isp": "Unknown", "org": "Unknown", "as": "Unknown", "hosting": False,
-        "proxy": False, "mobile": False, "entity_type": "Unknown Network",
+
+def _fetch_geoip_http(safe_ip: str, timeout: float = None) -> dict:
+    """Fetches GeoIP JSON over a persistent thread-local HTTPS connection to https://ipwho.is/<ip>."""
+    if timeout is None:
+        timeout = GEOIP_REQUEST_TIMEOUT
+    headers = {
+        "User-Agent": "ElasticSentinel/3.0",
+        "Connection": "keep-alive",
     }
-    geoip_cache[ip] = fallback
-    return fallback
+    for attempt in range(2):
+        conn = getattr(_geoip_tls, "conn", None)
+        reused = conn is not None
+        if conn is None:
+            conn = http.client.HTTPSConnection(
+                GEOIP_HOST,
+                443,
+                timeout=timeout,
+                context=_GEOIP_SSL_CONTEXT,
+            )
+            _geoip_tls.conn = conn
+        else:
+            conn.timeout = timeout
+            if conn.sock is not None:
+                try:
+                    conn.sock.settimeout(timeout)
+                except OSError:
+                    pass
+
+        try:
+            conn.request("GET", f"/{safe_ip}", headers=headers)
+            resp = conn.getresponse()
+            raw = resp.read()
+            status = resp.status
+            will_close = getattr(resp, "will_close", False)
+            if will_close or status >= 500:
+                _close_thread_geoip_conn()
+            if status != 200:
+                return None
+            return json.loads(raw.decode("utf-8"))
+        except (http.client.HTTPException, OSError):
+            _close_thread_geoip_conn()
+            if reused and attempt == 0:
+                continue
+            raise
+        except Exception:
+            _close_thread_geoip_conn()
+            raise
+    return None
+
+
+def _parse_geoip_payload(data: dict):
+    if not isinstance(data, dict) or data.get("success") is not True:
+        return None
+    conn_info = data.get("connection") or {}
+    sec_info = data.get("security") or {}
+    isp_str = conn_info.get("isp", "")
+    org_str = conn_info.get("org", "")
+    as_str = str(conn_info.get("asn", ""))
+    is_hosting = bool(sec_info.get("hosting", False))
+    is_proxy = bool(sec_info.get("proxy", False) or sec_info.get("vpn", False) or sec_info.get("tor", False))
+    is_mobile = False
+    country_code = data.get("country_code", "")
+    region_name = data.get("region", "")
+    reverse_dns = conn_info.get("domain", "")
+
+    if is_proxy:
+        entity_type = "🔒 VPN / Anonymizer Proxy"
+    elif is_hosting:
+        entity_type = "🏢 Data Center / Cloud Hosting (Bot / Scraper Infrastructure)"
+    elif is_mobile:
+        entity_type = "📱 Mobile Cellular Network"
+    elif any(
+        term in (isp_str + " " + org_str).lower()
+        for term in ["comcast", "spectrum", "verizon", "att", "telecom", "broadband", "fiber", "residential"]
+    ):
+        entity_type = "🏠 Residential Broadband (Home Router / ISP Subscriber)"
+    else:
+        entity_type = "🏢 Business / Enterprise Network"
+
+    return {
+        "country": data.get("country", "Unknown"),
+        "country_code": country_code or "UN",
+        "region": region_name or "Unknown",
+        "city": data.get("city", "Unknown"),
+        "isp": isp_str or "Unknown",
+        "org": org_str or isp_str or "Unknown",
+        "as": as_str or "Unknown",
+        "reverse_dns": reverse_dns or "None",
+        "hosting": is_hosting,
+        "proxy": is_proxy,
+        "mobile": is_mobile,
+        "entity_type": entity_type,
+    }
+
+
+def _check_geoip_caches_locked(ip: str):
+    """Must be called with geoip_lock held. Returns cached dict or None."""
+    if ip in geoip_cache:
+        return geoip_cache[ip]
+    neg = _geoip_negative_cache.get(ip)
+    if neg is not None:
+        fallback_val, expires_at = neg
+        if time.monotonic() < expires_at:
+            return fallback_val
+        del _geoip_negative_cache[ip]
+    return None
+
+
+def get_geoip(ip: str, timeout: float = None) -> dict:
+    global _geoip_cache_dirty
+    if timeout is None:
+        timeout = GEOIP_REQUEST_TIMEOUT
+    static_res = _geoip_static_lookup(ip)
+    if static_res is not None:
+        return static_res
+
+    safe_ip = _validate_ip_str(ip)
+    if not safe_ip:
+        return _geoip_static_lookup("")  # unreachable, keeps validation explicit
+
+    if timeout <= 0:
+        return _geoip_fallback()
+
+    wait_event = None
+    is_owner = False
+    with geoip_lock:
+        cached = _check_geoip_caches_locked(ip)
+        if cached is not None:
+            return cached
+        existing_event = _geoip_inflight.get(safe_ip)
+        if existing_event is not None:
+            wait_event = existing_event
+        else:
+            wait_event = threading.Event()
+            _geoip_inflight[safe_ip] = wait_event
+            is_owner = True
+
+    if not is_owner:
+        wait_event.wait(timeout=max(0.05, timeout))
+        with geoip_lock:
+            cached = _check_geoip_caches_locked(ip)
+            if cached is not None:
+                return cached
+        return _geoip_fallback()
+
+    res = None
+    try:
+        data = _fetch_geoip_http(safe_ip, timeout=timeout)
+        res = _parse_geoip_payload(data)
+    except Exception as e:
+        print(f"GeoIP lookup failed for {ip}: {e}")
+    finally:
+        with geoip_lock:
+            if res is not None:
+                geoip_cache[ip] = res
+                _geoip_negative_cache.pop(ip, None)
+                _geoip_cache_dirty = True
+            else:
+                fallback = _geoip_fallback()
+                _geoip_negative_cache[ip] = (fallback, time.monotonic() + GEOIP_NEGATIVE_CACHE_TTL)
+            _geoip_inflight.pop(safe_ip, None)
+            wait_event.set()
+
+    if res is not None:
+        _maybe_save_cache()
+        return res
+    return _geoip_fallback()
+
+
+def resolve_geoip_batch(
+    ips,
+    timeout: float = None,
+    budget: float = None,
+    max_workers: int = None,
+) -> dict:
+    """Resolves GeoIP for an iterable of IPs with deduplication, bounded concurrency, and a wall-clock budget."""
+    if timeout is None:
+        timeout = GEOIP_REQUEST_TIMEOUT
+    if budget is None:
+        budget = GEOIP_BATCH_BUDGET
+    if max_workers is None:
+        max_workers = GEOIP_MAX_WORKERS
+    results = {}
+    to_fetch = []
+    seen = set()
+
+    for ip in ips:
+        if ip in seen:
+            continue
+        seen.add(ip)
+
+        static_res = _geoip_static_lookup(ip)
+        if static_res is not None:
+            results[ip] = static_res
+            continue
+
+        with geoip_lock:
+            cached = _check_geoip_caches_locked(ip)
+        if cached is not None:
+            results[ip] = cached
+            continue
+
+        to_fetch.append(ip)
+
+    if not to_fetch:
+        return results
+
+    if budget <= 0:
+        for ip in to_fetch:
+            results[ip] = _geoip_fallback()
+        return results
+
+    deadline = time.monotonic() + budget
+    worker_count = max(1, min(int(max_workers), len(to_fetch)))
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=worker_count, thread_name_prefix="geoip")
+
+    def _worker(target_ip: str) -> dict:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return _geoip_fallback()
+        return get_geoip(target_ip, timeout=min(timeout, max(0.1, remaining)))
+
+    future_to_ip = {executor.submit(_worker, ip): ip for ip in to_fetch}
+    try:
+        remaining = max(0.0, deadline - time.monotonic())
+        done, not_done = concurrent.futures.wait(future_to_ip.keys(), timeout=remaining)
+        for fut in done:
+            ip = future_to_ip[fut]
+            try:
+                results[ip] = fut.result()
+            except Exception:
+                results[ip] = _geoip_fallback()
+        for fut in not_done:
+            fut.cancel()
+            ip = future_to_ip[fut]
+            results[ip] = _geoip_fallback()
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+    _maybe_save_cache()
+    return results
 
 
 def init_elasticsearch_indices():
@@ -486,8 +748,8 @@ def fim_monitor_loop():
 
 # ---------------- Active SSH Sessions & Intrusion Watchdog ----------------
 
-def get_active_ssh_sessions() -> list:
-    """Returns established SSH sessions with PID, remote IP, location, and is_trusted flag."""
+def get_active_ssh_sessions_raw() -> list:
+    """Returns established SSH sessions with PID, remote IP, port, user, and is_trusted flag (no GeoIP)."""
     sessions = []
     try:
         res = subprocess.run(["ss", "-tnp", "(", "sport", "=", ":22", ")"], capture_output=True, text=True, timeout=3)
@@ -512,22 +774,39 @@ def get_active_ssh_sessions() -> list:
                         except Exception:
                             pass
 
-                        geo = get_geoip(remote_ip)
                         is_trusted = remote_ip in trusted_ips
-
                         sessions.append({
                             "pid": pid,
                             "remote_ip": remote_ip,
                             "remote_port": remote_port,
                             "user": user,
                             "is_trusted": is_trusted,
-                            "country": geo.get("country", "Unknown"),
-                            "city": geo.get("city", "Unknown"),
-                            "isp": geo.get("isp", "Unknown"),
-                            "entity_type": geo.get("entity_type", "Unknown"),
                         })
     except Exception as e:
         print(f"Error getting active SSH sessions: {e}")
+    return sessions
+
+
+def get_active_ssh_sessions() -> list:
+    """Returns established SSH sessions with PID, remote IP, location, and is_trusted flag."""
+    raw_sessions = get_active_ssh_sessions_raw()
+    if not raw_sessions:
+        return []
+    geo_map = resolve_geoip_batch([s["remote_ip"] for s in raw_sessions])
+    sessions = []
+    for s in raw_sessions:
+        geo = geo_map.get(s["remote_ip"], _geoip_fallback())
+        sessions.append({
+            "pid": s["pid"],
+            "remote_ip": s["remote_ip"],
+            "remote_port": s["remote_port"],
+            "user": s["user"],
+            "is_trusted": s["is_trusted"],
+            "country": geo.get("country", "Unknown"),
+            "city": geo.get("city", "Unknown"),
+            "isp": geo.get("isp", "Unknown"),
+            "entity_type": geo.get("entity_type", "Unknown"),
+        })
     return sessions
 
 
@@ -538,7 +817,7 @@ def is_trusted_admin_active() -> tuple:
     Returns (True, admin_ip) if authorized admin is actively working, else (False, "").
     """
     try:
-        sessions = get_active_ssh_sessions()
+        sessions = get_active_ssh_sessions_raw()
         trusted = [s["remote_ip"] for s in sessions if s["is_trusted"] and s["remote_ip"] not in ("192.0.2.10", "127.0.0.1", "::1")]
         untrusted = [s["remote_ip"] for s in sessions if not s["is_trusted"]]
 
@@ -731,7 +1010,7 @@ def user_registration_watcher_loop():
 
 # ---------------- Log Parsing (Perimeter & Kernel Audit) ----------------
 
-def parse_auth_line(line: str) -> dict:
+def parse_auth_line(line: str, resolve_geo: bool = True) -> dict:
     line = line.strip()
     if not line:
         return None
@@ -752,7 +1031,7 @@ def parse_auth_line(line: str) -> dict:
     m = re.search(r"Failed password for invalid user (\S+) from (\d+\.\d+\.\d+\.\d+) port (\d+)", line)
     if m:
         ip = m.group(2)
-        geo = get_geoip(ip)
+        geo = get_geoip(ip) if resolve_geo else _geoip_fallback()
         return {
             "@timestamp": ts_str, "attacker_ip": ip, "country": geo["country"],
             "country_code": geo["country_code"], "city": geo["city"], "isp": geo["isp"],
@@ -764,7 +1043,7 @@ def parse_auth_line(line: str) -> dict:
     m = re.search(r"Failed password for (\S+) from (\d+\.\d+\.\d+\.\d+) port (\d+)", line)
     if m:
         ip = m.group(2)
-        geo = get_geoip(ip)
+        geo = get_geoip(ip) if resolve_geo else _geoip_fallback()
         return {
             "@timestamp": ts_str, "attacker_ip": ip, "country": geo["country"],
             "country_code": geo["country_code"], "city": geo["city"], "isp": geo["isp"],
@@ -776,7 +1055,7 @@ def parse_auth_line(line: str) -> dict:
     m = re.search(r"Invalid user (\S+) from (\d+\.\d+\.\d+\.\d+) port (\d+)", line)
     if m:
         ip = m.group(2)
-        geo = get_geoip(ip)
+        geo = get_geoip(ip) if resolve_geo else _geoip_fallback()
         return {
             "@timestamp": ts_str, "attacker_ip": ip, "country": geo["country"],
             "country_code": geo["country_code"], "city": geo["city"], "isp": geo["isp"],
@@ -787,7 +1066,7 @@ def parse_auth_line(line: str) -> dict:
     return None
 
 
-def parse_fail2ban_line(line: str) -> dict:
+def parse_fail2ban_line(line: str, resolve_geo: bool = True) -> dict:
     line = line.strip()
     if not line:
         return None
@@ -798,7 +1077,7 @@ def parse_fail2ban_line(line: str) -> dict:
         jail = m.group(2)
         action = m.group(3)
         ip = m.group(4)
-        geo = get_geoip(ip)
+        geo = get_geoip(ip) if resolve_geo else _geoip_fallback()
         return {
             "@timestamp": ts_str, "attacker_ip": ip, "country": geo["country"],
             "country_code": geo["country_code"], "city": geo["city"], "isp": geo["isp"],
@@ -809,7 +1088,7 @@ def parse_fail2ban_line(line: str) -> dict:
     return None
 
 
-def parse_caddy_line(line: str) -> dict:
+def parse_caddy_line(line: str, resolve_geo: bool = True) -> dict:
     line = line.strip()
     if not line or not line.startswith("{"):
         return None
@@ -832,7 +1111,7 @@ def parse_caddy_line(line: str) -> dict:
             ])
             attack_type = "web_exploit_probe" if is_probe else f"http_{status}_anomaly"
 
-            geo = get_geoip(remote_ip)
+            geo = get_geoip(remote_ip) if resolve_geo else _geoip_fallback()
             return {
                 "@timestamp": dt.isoformat(), "attacker_ip": remote_ip, "country": geo["country"],
                 "country_code": geo["country_code"], "city": geo["city"], "isp": geo["isp"],
@@ -842,6 +1121,22 @@ def parse_caddy_line(line: str) -> dict:
     except Exception:
         pass
     return None
+
+
+def enrich_attack_docs(docs: list) -> list:
+    """Batch-resolves GeoIP for all unique attacker IPs across parsed perimeter log docs."""
+    if not docs:
+        return docs
+    geo_map = resolve_geoip_batch([d["attacker_ip"] for d in docs if "attacker_ip" in d])
+    for d in docs:
+        ip = d.get("attacker_ip")
+        if ip is not None:
+            geo = geo_map.get(ip, _geoip_fallback())
+            d["country"] = geo.get("country", "Unknown")
+            d["country_code"] = geo.get("country_code", "UN")
+            d["city"] = geo.get("city", "Unknown")
+            d["isp"] = geo.get("isp", "Unknown")
+    return docs
 
 
 def parse_audit_line(line: str) -> dict:
@@ -906,33 +1201,6 @@ def tail_logs_loop():
         docs = []
         integrity_docs = []
 
-        if f_auth:
-            while True:
-                line = f_auth.readline()
-                if not line:
-                    break
-                d = parse_auth_line(line)
-                if d:
-                    docs.append(d)
-
-        if f_f2b:
-            while True:
-                line = f_f2b.readline()
-                if not line:
-                    break
-                d = parse_fail2ban_line(line)
-                if d:
-                    docs.append(d)
-
-        if f_caddy:
-            while True:
-                line = f_caddy.readline()
-                if not line:
-                    break
-                d = parse_caddy_line(line)
-                if d:
-                    docs.append(d)
-
         if f_audit:
             while True:
                 line = f_audit.readline()
@@ -942,46 +1210,88 @@ def tail_logs_loop():
                 if d:
                     integrity_docs.append(d)
 
-        if docs:
-            bulk_index_docs(docs, index_name=INDEX_NAME)
         if integrity_docs:
             bulk_index_docs(integrity_docs, index_name=INTEGRITY_INDEX)
             for a in integrity_docs:
                 if a.get("severity") == "CRITICAL":
                     threading.Thread(target=dispatcher.emergency_lockdown, args=(a,), daemon=True).start()
 
+        if f_auth:
+            while True:
+                line = f_auth.readline()
+                if not line:
+                    break
+                d = parse_auth_line(line, resolve_geo=False)
+                if d:
+                    docs.append(d)
+
+        if f_f2b:
+            while True:
+                line = f_f2b.readline()
+                if not line:
+                    break
+                d = parse_fail2ban_line(line, resolve_geo=False)
+                if d:
+                    docs.append(d)
+
+        if f_caddy:
+            while True:
+                line = f_caddy.readline()
+                if not line:
+                    break
+                d = parse_caddy_line(line, resolve_geo=False)
+                if d:
+                    docs.append(d)
+
+        if docs:
+            enrich_attack_docs(docs)
+            bulk_index_docs(docs, index_name=INDEX_NAME)
+
         time.sleep(2)
 
 
 # ---------------- Elastic Queries & Stats ----------------
 
-def get_fail2ban_active_bans() -> list:
-    bans = []
+def get_fail2ban_banned_ips() -> list:
+    """Returns raw list of currently banned IP strings from Fail2Ban without GeoIP lookups."""
+    ips = []
     try:
         proc = subprocess.run(["fail2ban-client", "status", "sshd"], capture_output=True, text=True, timeout=4)
         if proc.returncode == 0:
             for line in proc.stdout.splitlines():
                 if "Banned IP list:" in line:
-                    ips = line.split("Banned IP list:")[1].strip().split()
-                    for ip in ips:
-                        bans.append({"ip": ip, "jail": "sshd", "country": get_geoip(ip).get("country", "Unknown")})
+                    ips.extend(line.split("Banned IP list:")[1].strip().split())
     except Exception as e:
         print(f"Error checking Fail2ban bans: {e}")
-    return bans
+    return ips
+
+
+def get_fail2ban_active_bans() -> list:
+    ips = get_fail2ban_banned_ips()
+    if not ips:
+        return []
+    geo_map = resolve_geoip_batch(ips)
+    return [
+        {"ip": ip, "jail": "sshd", "country": geo_map.get(ip, _geoip_fallback()).get("country", "Unknown")}
+        for ip in ips
+    ]
 
 
 def query_elasticsearch_threat_stats() -> dict:
+    banned_ips = get_fail2ban_banned_ips()
+    banned_set = set(banned_ips)
     stats = {
         "total_attacks": 0,
         "attacks_24h": 0,
-        "active_bans_count": 0,
+        "active_bans_count": len(banned_ips),
         "top_ips": [],
         "top_targets": [],
         "top_countries": [],
         "recent_feed": [],
-        "active_bans": get_fail2ban_active_bans(),
+        "active_bans": [],
     }
-    stats["active_bans_count"] = len(stats["active_bans"])
+
+    top_ip_buckets = []
 
     # Aggregations query
     query = {
@@ -1007,16 +1317,7 @@ def query_elasticsearch_threat_stats() -> dict:
             aggs = data.get("aggregations", {})
             stats["attacks_24h"] = aggs.get("attacks_24h", {}).get("doc_count", 0)
 
-            banned_set = {b["ip"] for b in stats["active_bans"]}
-
-            for b in aggs.get("top_ips", {}).get("buckets", []):
-                ip = b["key"]
-                stats["top_ips"].append({
-                    "ip": ip,
-                    "count": b["doc_count"],
-                    "country": get_geoip(ip).get("country", "Unknown"),
-                    "is_banned": ip in banned_set,
-                })
+            top_ip_buckets = aggs.get("top_ips", {}).get("buckets", [])
 
             for b in aggs.get("top_targets", {}).get("buckets", []):
                 stats["top_targets"].append({"target": b["key"], "count": b["doc_count"]})
@@ -1025,6 +1326,25 @@ def query_elasticsearch_threat_stats() -> dict:
                 stats["top_countries"].append({"country": b["key"], "count": b["doc_count"]})
     except Exception as e:
         print(f"Error fetching stats from Elasticsearch: {e}")
+
+    # Deduplicate and resolve all unique IPs across active bans and top attackers in one bounded parallel batch
+    all_ips = list(dict.fromkeys(banned_ips + [b["key"] for b in top_ip_buckets]))
+    geo_map = resolve_geoip_batch(all_ips) if all_ips else {}
+
+    stats["active_bans"] = [
+        {"ip": ip, "jail": "sshd", "country": geo_map.get(ip, _geoip_fallback()).get("country", "Unknown")}
+        for ip in banned_ips
+    ]
+    stats["active_bans_count"] = len(stats["active_bans"])
+
+    for b in top_ip_buckets:
+        ip = b["key"]
+        stats["top_ips"].append({
+            "ip": ip,
+            "count": b["doc_count"],
+            "country": geo_map.get(ip, _geoip_fallback()).get("country", "Unknown"),
+            "is_banned": ip in banned_set,
+        })
 
     # Fetch recent feed
     feed_query = {
@@ -1117,7 +1437,7 @@ def get_detailed_ip_intel(ip: str) -> dict:
     except Exception as e:
         print(f"Error querying detailed IP intel for {ip}: {e}")
 
-    active_bans = {b["ip"] for b in get_fail2ban_active_bans()}
+    active_bans = set(get_fail2ban_banned_ips())
     is_banned = ip in active_bans
 
     return {
@@ -1278,7 +1598,7 @@ class ThreatApiHandler(http.server.BaseHTTPRequestHandler):
             if pid > 1:
                 # Verify PID belongs to an active SSH session before sending SIGKILL
                 active_ssh_pids = {
-                    int(s["pid"]) for s in get_active_ssh_sessions() if str(s.get("pid", "")).isdigit()
+                    int(s["pid"]) for s in get_active_ssh_sessions_raw() if str(s.get("pid", "")).isdigit()
                 }
                 proc_comm = ""
                 try:
