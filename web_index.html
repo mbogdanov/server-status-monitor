@@ -14,194 +14,236 @@
       theme: {
         extend: {
           colors: {
-            brandDark: '#0b1120',
-            cardBg: '#1e293b',
+            brandDark: '#0d1117',
+            cardBg: '#161d2b',
             subCard: '#0f172a',
-            borderDark: '#334155'
+            borderDark: '#263143'
           }
         }
       }
     }
   </script>
   <style>
-    body { background-color: #0b1120; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: #0d1117; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col custom-scroll">
 
-  <!-- Top Header Bar -->
-  <header class="bg-cardBg border-b border-borderDark px-4 py-3 sm:px-6 shadow-lg">
-    <div class="max-w-7xl mx-auto flex flex-col gap-2">
-      
-      <!-- Row 1: Title + Inline Action Buttons -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2">
-            <span class="text-2xl">🖥️</span>
-            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Linux VPS (example.com)</h1>
+  <!-- Main Dashboard Wrapper -->
+  <div class="max-w-[1360px] w-full mx-auto px-3 sm:px-4 py-3 flex-1 flex flex-col gap-3">
+
+    <!-- Compact Two-Row Header -->
+    <header class="rounded-xl bg-[#111827] border border-borderDark px-4 py-2.5 shadow-sm">
+      <!-- Row 1: Server Title, Action Buttons, and Check/Tray Status -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-borderDark/70">
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
+          <div class="flex items-center gap-2 shrink-0">
+            <i data-lucide="server" class="w-5 h-5 text-sky-400"></i>
+            <h1 class="text-[15px] font-bold tracking-tight text-white whitespace-nowrap">
+              Linux VPS <span id="header-host-domain" class="text-slate-300 font-semibold"></span>
+            </h1>
           </div>
 
-          <!-- Inline Action Buttons -->
-          <div class="flex flex-wrap items-center gap-2 ml-1 sm:ml-4">
-            <button onclick="triggerCheckNow()" id="btn-check-now" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow transition active:scale-95">
+          <!-- Compact Action Buttons -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="triggerCheckNow()" id="btn-check-now" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition active:scale-95 whitespace-nowrap">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Check Now
             </button>
-            <button onclick="promptReboot()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow transition active:scale-95">
+            <button onclick="promptReboot()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition active:scale-95 whitespace-nowrap">
               <i data-lucide="power" class="w-3.5 h-3.5"></i> Reboot Server
             </button>
-            <button onclick="openTerminalTab()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
-              <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Terminal
+            <button onclick="openTerminalTab()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95 whitespace-nowrap">
+              <i data-lucide="terminal" class="w-3.5 h-3.5 text-slate-400"></i> Terminal
             </button>
-            <button onclick="openVncConsole()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold shadow transition active:scale-95" title="Launch Out-of-Band TigerVNC Rescue Console">
+            <button onclick="openVncConsole()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition active:scale-95 whitespace-nowrap" title="Launch Out-of-Band TigerVNC Rescue Console">
               <i data-lucide="monitor" class="w-3.5 h-3.5"></i> VNC Rescue
             </button>
-            <button onclick="testAlert()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
-              <i data-lucide="bell" class="w-3.5 h-3.5"></i> Test
+            <button onclick="testAlert()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95 whitespace-nowrap">
+              <i data-lucide="bell" class="w-3.5 h-3.5 text-slate-400"></i> Test
             </button>
           </div>
         </div>
 
-        <div class="flex items-center gap-3 text-xs text-slate-400">
-          <span id="txt-last-checked">Last check: --</span>
-          <span class="font-medium text-sky-400" id="txt-countdown">• Next check: 15s</span>
+        <div class="flex items-center gap-2.5 text-xs shrink-0">
+          <div class="text-slate-400 whitespace-nowrap">
+            <span id="txt-last-checked">Last check: --</span>
+            <span class="mx-1.5 text-slate-600">•</span>
+            <span class="font-medium text-sky-400" id="txt-countdown">Next check: 15s</span>
+          </div>
+          <span id="badge-tray-status" class="hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 whitespace-nowrap">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Tray Active
+          </span>
         </div>
       </div>
 
-      <!-- Row 2: Host Info & Countdown -->
-      <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-        <span>Host: 192.0.2.10 • Ubuntu 24.04 LTS</span>
-        <span class="text-slate-600">•</span>
-        <span id="badge-kernel">Kernel: Linux 6.8</span>
-        <span class="text-slate-600">•</span>
-        <span id="badge-conns">TCP Sockets: -- Active</span>
-      </div>
-
-      <!-- Row 3: Status Badge & Live Telemetry Pill -->
-      <div class="flex flex-wrap items-center gap-3 pt-1">
-        <span id="badge-overall" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ALL SYSTEMS OPERATIONAL (6/6)
-        </span>
-        <div id="bar-telemetry" class="flex flex-wrap items-center gap-3 text-xs text-sky-400">
-          <span id="telem-cpu">⚡ CPU: --</span>
-          <span class="text-slate-600">•</span>
-          <span id="telem-ram">🧠 RAM: --</span>
-          <span class="text-slate-600">•</span>
-          <span id="telem-disk">💾 Disk: --</span>
-          <span class="text-slate-600">•</span>
-          <span id="telem-bans">🛡️ Active Bans: --</span>
+      <!-- Row 2: Operational Status Pill & Live Host Metadata -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span id="badge-overall" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide bg-slate-800 text-slate-300 border border-slate-700 uppercase whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span> CHECKING MONITORS...
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5 text-slate-400">
+            <span id="badge-host" class="whitespace-nowrap">Host: --</span>
+            <span id="badge-os-sep" class="hidden text-slate-600">•</span>
+            <span id="badge-os" class="hidden whitespace-nowrap"></span>
+            <span class="text-slate-600">•</span>
+            <span id="badge-kernel" class="whitespace-nowrap">Kernel: --</span>
+            <span class="text-slate-600">•</span>
+            <span id="badge-conns" class="whitespace-nowrap">TCP Sockets: -- Active</span>
+          </div>
         </div>
       </div>
+    </header>
 
-    </div>
-  </header>
+    <!-- Inline API Error Banners -->
+    <div id="api-error-banners" class="hidden flex-col gap-2" role="alert" aria-live="polite"></div>
 
-  <!-- Main Container -->
-  <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 flex-1 flex flex-col gap-6">
+    <!-- Main Container -->
+    <main class="w-full flex-1 flex flex-col gap-3">
 
-    <!-- Hardware Resource Cards Banner (Interactive Click to Inspect) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      
-      <!-- CPU Card -->
-      <div onclick="openBreakdown('cpu')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-          <span>⚡ CPU LOAD & CORES</span>
-          <span class="text-sky-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+      <!-- Hardware Resource Cards Banner (Interactive Click to Inspect) -->
+      <section aria-label="Hardware Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+
+        <!-- CPU Card -->
+        <div onclick="openBreakdown('cpu')" class="bg-cardBg hover:bg-[#1a2232] border border-borderDark rounded-xl px-3.5 py-3 cursor-pointer transition shadow-sm group flex flex-col justify-between min-w-0">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase whitespace-nowrap truncate">
+                <i data-lucide="zap" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+                <span class="truncate">CPU Load &amp; Cores</span>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-sky-400 group-hover:underline whitespace-nowrap shrink-0">
+                <i data-lucide="search" class="w-3 h-3"></i> Breakdown
+              </span>
+            </div>
+            <div class="text-[17px] font-bold text-sky-400 leading-tight whitespace-nowrap truncate" id="card-cpu-val">Load: --</div>
+          </div>
+          <div class="mt-2.5">
+            <div class="w-full bg-brandDark rounded-full h-1.5 overflow-hidden">
+              <div id="prog-cpu" class="bg-sky-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="mt-1.5 text-[11px] text-slate-400 whitespace-nowrap truncate" id="card-cpu-sub">-- vCPUs • 1m: -- | 5m: -- | 15m: --</div>
+          </div>
         </div>
-        <div class="text-lg font-bold text-sky-400" id="card-cpu-val">Load: -- (-- load)</div>
-        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
-          <div id="prog-cpu" class="bg-sky-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
-        </div>
-        <div class="text-xs text-slate-500" id="card-cpu-sub">8 vCPUs • 1m: -- | 5m: -- | 15m: --</div>
-      </div>
 
-      <!-- RAM Card -->
-      <div onclick="openBreakdown('ram')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-          <span>🧠 SYSTEM RAM</span>
-          <span class="text-purple-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+        <!-- RAM Card -->
+        <div onclick="openBreakdown('ram')" class="bg-cardBg hover:bg-[#1a2232] border border-borderDark rounded-xl px-3.5 py-3 cursor-pointer transition shadow-sm group flex flex-col justify-between min-w-0">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase whitespace-nowrap truncate">
+                <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-400 shrink-0"></i>
+                <span class="truncate">System RAM</span>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-purple-400 group-hover:underline whitespace-nowrap shrink-0">
+                <i data-lucide="search" class="w-3 h-3"></i> Breakdown
+              </span>
+            </div>
+            <div class="text-[17px] font-bold text-purple-400 leading-tight whitespace-nowrap truncate" id="card-ram-val">-- / --</div>
+          </div>
+          <div class="mt-2.5">
+            <div class="w-full bg-brandDark rounded-full h-1.5 overflow-hidden">
+              <div id="prog-ram" class="bg-purple-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="mt-1.5 text-[11px] text-slate-400 whitespace-nowrap truncate" id="card-ram-sub">-- Avail • -- Free</div>
+          </div>
         </div>
-        <div class="text-lg font-bold text-purple-400" id="card-ram-val">-- / -- (--)</div>
-        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
-          <div id="prog-ram" class="bg-purple-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
-        </div>
-        <div class="text-xs text-slate-500" id="card-ram-sub">-- Available • -- Free</div>
-      </div>
 
-      <!-- Disk Card -->
-      <div onclick="openBreakdown('disk')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-          <span>💾 ROOT DISK STORAGE (/)</span>
-          <span class="text-emerald-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+        <!-- Disk Card -->
+        <div onclick="openBreakdown('disk')" class="bg-cardBg hover:bg-[#1a2232] border border-borderDark rounded-xl px-3.5 py-3 cursor-pointer transition shadow-sm group flex flex-col justify-between min-w-0">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase whitespace-nowrap truncate">
+                <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                <span class="truncate">Root Disk Storage (/)</span>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 group-hover:underline whitespace-nowrap shrink-0">
+                <i data-lucide="search" class="w-3 h-3"></i> Breakdown
+              </span>
+            </div>
+            <div class="text-[17px] font-bold text-emerald-400 leading-tight whitespace-nowrap truncate" id="card-disk-val">-- / --</div>
+          </div>
+          <div class="mt-2.5">
+            <div class="w-full bg-brandDark rounded-full h-1.5 overflow-hidden">
+              <div id="prog-disk" class="bg-emerald-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="mt-1.5 text-[11px] text-slate-400 whitespace-nowrap truncate" id="card-disk-sub">-- Free Available</div>
+          </div>
         </div>
-        <div class="text-lg font-bold text-emerald-400" id="card-disk-val">-- / -- (--)</div>
-        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
-          <div id="prog-disk" class="bg-emerald-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+
+        <!-- System Card -->
+        <div onclick="openBreakdown('cpu')" class="bg-cardBg hover:bg-[#1a2232] border border-borderDark rounded-xl px-3.5 py-3 cursor-pointer transition shadow-sm group flex flex-col justify-between min-w-0">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase whitespace-nowrap truncate">
+                <i data-lucide="globe" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                <span class="truncate">System &amp; Network</span>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-400 group-hover:underline whitespace-nowrap shrink-0">
+                <i data-lucide="search" class="w-3 h-3"></i> Overview
+              </span>
+            </div>
+            <div class="text-[17px] font-bold text-amber-400 leading-tight whitespace-nowrap truncate" id="card-sys-val">--</div>
+          </div>
+          <div class="mt-2.5">
+            <div class="w-full bg-brandDark rounded-full h-1.5 overflow-hidden">
+              <div class="bg-emerald-400 h-full rounded-full" style="width: 100%"></div>
+            </div>
+            <div class="mt-1.5 text-[11px] text-slate-400 whitespace-nowrap truncate" id="card-sys-sub">Waiting for host telemetry...</div>
+          </div>
         </div>
-        <div class="text-xs text-slate-500" id="card-disk-sub">-- Free Available • /dev/sda1 (ext4)</div>
-      </div>
 
-      <!-- System Card -->
-      <div onclick="openBreakdown('cpu')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-          <span>🌐 SYSTEM & NETWORK</span>
-          <span class="text-amber-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Overview</span>
+      </section>
+
+      <!-- Single-Row Navigation Tabs (Scrollable Strip on Narrow Screens) -->
+      <nav aria-label="Dashboard Sections" id="primary-nav-tabs" class="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar border-b border-borderDark pb-2 text-xs font-semibold">
+        <button onclick="switchTab('monitors')" id="tab-btn-monitors" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 text-white shadow-sm whitespace-nowrap shrink-0 transition">
+          <i data-lucide="activity" class="w-3.5 h-3.5"></i> Live Monitors
+        </button>
+        <button onclick="switchTab('threats')" id="tab-btn-threats" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#1a2232] whitespace-nowrap shrink-0 transition">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Threat Intel
+        </button>
+        <button onclick="switchTab('safeguards')" id="tab-btn-safeguards" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#1a2232] whitespace-nowrap shrink-0 transition">
+          <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> Alerts &amp; Safeguards
+        </button>
+        <button onclick="switchTab('integrity')" id="tab-btn-integrity" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#1a2232] whitespace-nowrap shrink-0 transition">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> File Integrity &amp; SSH
+        </button>
+        <button onclick="switchTab('actions')" id="tab-btn-actions" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#1a2232] whitespace-nowrap shrink-0 transition">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i> Server Actions
+        </button>
+        <button onclick="switchTab('incidents')" id="tab-btn-incidents" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#1a2232] whitespace-nowrap shrink-0 transition">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Incident Log
+        </button>
+        <button onclick="switchTab('users')" id="tab-btn-users" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#1a2232] whitespace-nowrap shrink-0 transition">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i> User Management
+        </button>
+      </nav>
+
+      <!-- Tab 1: Live Monitors -->
+      <section id="tab-monitors" class="flex flex-col gap-3">
+
+        <!-- Metrics Summary Bar -->
+        <div class="bg-cardBg border border-borderDark rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+          <div class="flex flex-wrap items-center gap-4">
+            <span id="stat-monitors-count" class="text-white">Monitors: --/-- Operational</span>
+            <span id="stat-health-pct" class="text-emerald-400">System Health: --</span>
+            <span id="stat-avg-latency" class="text-sky-400">Avg Latency: -- ms</span>
+          </div>
+          <div class="text-[11px] text-slate-400 font-normal">Fast auto-refresh every 15 seconds</div>
         </div>
-        <div class="text-lg font-bold text-amber-400" id="card-sys-val">⏱️ --</div>
-        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
-          <div class="bg-emerald-400 h-full rounded-full" style="width: 100%"></div>
+
+        <!-- Endpoint Cards Grid -->
+        <div id="monitors-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Cards dynamically injected -->
         </div>
-        <div class="text-xs text-slate-500" id="card-sys-sub">Linux 6.8 • Linux VPS Node</div>
-      </div>
-
-    </section>
-
-    <!-- Navigation Tabs -->
-    <nav class="flex flex-wrap items-center gap-2 border-b border-borderDark pb-2 text-sm font-semibold">
-      <button onclick="switchTab('monitors')" id="tab-btn-monitors" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 text-white shadow">
-        <i data-lucide="activity" class="w-4 h-4"></i> Live Monitors
-      </button>
-      <button onclick="switchTab('threats')" id="tab-btn-threats" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
-        <i data-lucide="shield-alert" class="w-4 h-4"></i> Threat Intel (Elastic)
-      </button>
-      <button onclick="switchTab('safeguards')" id="tab-btn-safeguards" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
-        <i data-lucide="bell-ring" class="w-4 h-4"></i> Alerts & Safeguards
-      </button>
-      <button onclick="switchTab('integrity')" id="tab-btn-integrity" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
-        <i data-lucide="shield-check" class="w-4 h-4"></i> File Integrity & SSH
-      </button>
-      <button onclick="switchTab('actions')" id="tab-btn-actions" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
-        <i data-lucide="zap" class="w-4 h-4"></i> Server Actions & Reboot
-      </button>
-      <button onclick="switchTab('incidents')" id="tab-btn-incidents" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
-        <i data-lucide="file-text" class="w-4 h-4"></i> Incident Log
-      </button>
-      <button onclick="switchTab('users')" id="tab-btn-users" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
-        <i data-lucide="users" class="w-4 h-4"></i> User Management
-      </button>
-    </nav>
-
-    <!-- Tab 1: Live Monitors -->
-    <section id="tab-monitors" class="flex flex-col gap-4">
-      
-      <!-- Metrics Summary Bar -->
-      <div class="bg-cardBg border border-borderDark rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs font-bold">
-        <div class="flex items-center gap-4">
-          <span id="stat-monitors-count" class="text-white">Monitors: 6/6 Operational</span>
-          <span id="stat-health-pct" class="text-emerald-400">System Health: 100.0%</span>
-          <span id="stat-avg-latency" class="text-sky-400">Avg Latency: -- ms</span>
-        </div>
-        <div class="text-slate-400 font-normal">Fast auto-refresh every 15 seconds</div>
-      </div>
-
-      <!-- Endpoint Cards Grid -->
-      <div id="monitors-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <!-- Cards dynamically injected -->
-      </div>
-    </section>
+      </section>
 
     <!-- Tab 2: Threat Intel (Elastic) -->
     <section id="tab-threats" class="hidden flex-col gap-4">
@@ -577,13 +619,13 @@
                 <div class="flex items-center justify-between">
                   <span class="text-slate-400 font-semibold">Direct Target:</span>
                   <div class="flex items-center gap-2">
-                    <code class="text-slate-300 font-mono">root@192.0.2.10</code>
-                    <button onclick="copyToClipboard('ssh root@192.0.2.10', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                    <code id="ssh-direct-target" class="text-slate-300 font-mono">root@--</code>
+                    <button onclick="copySshDirectTarget(this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
                   </div>
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-400">
                   <span>Fallback User:</span>
-                  <code class="text-emerald-400">admin@192.0.2.10</code>
+                  <code id="ssh-fallback-target" class="text-emerald-400">admin@--</code>
                 </div>
               </div>
             </div>
@@ -754,14 +796,15 @@
 
     </section>
 
-  </main>
+    </main>
+  </div>
 
   <!-- Interactive Resource Breakdown Modal -->
   <div id="modal-breakdown" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-cardBg border border-borderDark rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       
       <!-- Modal Header -->
-      <div class="p-4 border-b border-borderDark flex items-center justify-between bg-subCard">
+      <div class="p-4 border-b border-borderDark flex items-center justify-between bg-subCard shrink-0">
         <div class="flex items-center gap-3">
           <h2 id="modal-title" class="text-base font-bold text-white flex items-center gap-2">
             <span>⚡</span> Resource Consumption Inspector
@@ -792,8 +835,8 @@
       </div>
 
       <!-- Modal Footer -->
-      <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs text-slate-400">
-        <span>Linux VPS (192.0.2.10) Live Subsystem</span>
+      <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs text-slate-400 shrink-0">
+        <span id="modal-breakdown-host">Linux VPS Live Subsystem</span>
         <button onclick="closeModalBreakdown()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">
           Close
         </button>
@@ -805,7 +848,7 @@
   <!-- IP Threat Inspector Modal -->
   <div id="modal-ip-intel" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-cardBg border border-borderDark rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="p-4 border-b border-borderDark flex items-center justify-between bg-subCard">
+      <div class="p-4 border-b border-borderDark flex items-center justify-between bg-subCard shrink-0">
         <h2 id="modal-ip-title" class="font-bold text-white flex items-center gap-2">
           <i data-lucide="crosshair" class="w-4 h-4 text-red-400"></i> Forensic Profile: <span id="modal-ip-addr" class="text-sky-400 font-mono">--</span>
         </h2>
@@ -816,7 +859,7 @@
       <div id="modal-ip-body" class="p-5 overflow-y-auto custom-scroll flex-1 space-y-4 text-xs">
         <!-- Loaded dynamically -->
       </div>
-      <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs">
+      <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs shrink-0">
         <div id="modal-ip-actions" class="flex items-center gap-2"></div>
         <button onclick="closeIpModal()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">Close</button>
       </div>
@@ -825,20 +868,22 @@
 
   <!-- Reboot Confirmation Modal -->
   <div id="modal-reboot" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-cardBg border border-red-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-center gap-3 text-red-400">
-        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-        <h2 class="text-base font-bold text-white">Confirm Server Reboot (Linux VPS)</h2>
+    <div class="bg-cardBg border border-red-900 rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-5 overflow-y-auto custom-scroll space-y-4">
+        <div class="flex items-center gap-3 text-red-400">
+          <i data-lucide="alert-triangle" class="w-6 h-6 shrink-0"></i>
+          <h2 class="text-base font-bold text-white">Confirm Server Reboot (Linux VPS)</h2>
+        </div>
+        <p class="text-xs text-slate-300">
+          You are about to reboot the primary server <code id="modal-reboot-host" class="bg-subCard px-1.5 py-0.5 rounded text-sky-400">current host</code>.
+        </p>
+        <div class="bg-subCard border border-borderDark rounded-lg p-3 text-xs space-y-1.5 text-slate-300">
+          <div><strong>Expected Downtime:</strong> ~45 to 90 seconds</div>
+          <div><strong>Affected Services:</strong> Portal Hub, WebApp, AppTwo, Web App 3, Caddy Webserver, MariaDB</div>
+          <div class="text-amber-400">⚠️ All active SSH sessions and connections will be disconnected.</div>
+        </div>
       </div>
-      <p class="text-xs text-slate-300">
-        You are about to reboot the primary server <code class="bg-subCard px-1.5 py-0.5 rounded text-sky-400">192.0.2.10</code>.
-      </p>
-      <div class="bg-subCard border border-borderDark rounded-lg p-3 text-xs space-y-1.5 text-slate-300">
-        <div><strong>Expected Downtime:</strong> ~45 to 90 seconds</div>
-        <div><strong>Affected Services:</strong> Portal Hub, WebApp, AppTwo, Web App 3, Caddy Webserver, MariaDB</div>
-        <div class="text-amber-400">⚠️ All active SSH sessions and connections will be disconnected.</div>
-      </div>
-      <div class="flex items-center justify-end gap-3 pt-2">
+      <div class="p-4 border-t border-borderDark bg-subCard flex items-center justify-end gap-3 shrink-0">
         <button onclick="closeRebootModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">
           Cancel
         </button>
@@ -847,17 +892,19 @@
         </button>
       </div>
     </div>
+  </div>
+
   <!-- TigerVNC Emergency Console Modal -->
   <div id="modal-vnc" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-cardBg border border-amber-600/60 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5">
-      <div class="flex items-center justify-between border-b border-borderDark pb-3">
+    <div class="bg-cardBg border border-amber-600/60 rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-5 pb-3 flex items-center justify-between border-b border-borderDark bg-subCard shrink-0">
         <div class="flex items-center gap-3 text-amber-400">
           <div class="w-9 h-9 rounded-xl bg-amber-950/80 border border-amber-500/50 flex items-center justify-center">
             <i data-lucide="monitor" class="w-5 h-5 text-amber-400"></i>
           </div>
           <div>
             <h2 class="text-base font-bold text-white">VPS Out-of-Band VNC Console</h2>
-            <p class="text-xs text-slate-400">Direct hypervisor hardware console (vps-node-01)</p>
+            <p class="text-xs text-slate-400">Direct hypervisor hardware console</p>
           </div>
         </div>
         <button onclick="closeVncModal()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
@@ -865,50 +912,52 @@
         </button>
       </div>
 
-      <div class="bg-amber-950/30 border border-amber-800/50 rounded-xl p-3.5 text-xs text-amber-200/90 leading-relaxed space-y-1">
-        <div class="font-bold flex items-center gap-1.5 text-amber-300">
-          <i data-lucide="shield-alert" class="w-4 h-4"></i> Out-of-Band Hypervisor Access
-        </div>
-        <p>
-          Connects directly to your VPS provider's virtualization node. It bypasses Linux SSH, UFW firewall rules, network stack failures, and Fail2ban locks. Use this whenever the server or SSH is unreachable.
-        </p>
-      </div>
-
-      <!-- Credentials Box -->
-      <div class="space-y-3 text-xs">
-        <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex items-center justify-between">
-          <div>
-            <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Host / Port</span>
-            <code id="vnc-host-txt" class="text-sky-400 font-mono font-bold text-sm">198.51.100.10:5900</code>
+      <div class="p-5 overflow-y-auto custom-scroll flex-1 space-y-4">
+        <div class="bg-amber-950/30 border border-amber-800/50 rounded-xl p-3.5 text-xs text-amber-200/90 leading-relaxed space-y-1">
+          <div class="font-bold flex items-center gap-1.5 text-amber-300">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i> Out-of-Band Hypervisor Access
           </div>
-          <button onclick="copyToClipboard('198.51.100.10:5900', this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
-          </button>
+          <p>
+            Connects directly to your VPS provider's virtualization node. It bypasses Linux SSH, UFW firewall rules, network stack failures, and Fail2ban locks. Use this whenever the server or SSH is unreachable.
+          </p>
         </div>
 
-        <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex items-center justify-between">
-          <div>
-            <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Password</span>
-            <div class="flex items-center gap-2">
-              <span id="vnc-pwd-txt" class="text-emerald-400 font-mono font-bold text-sm tracking-wider">•••••••••••</span>
-              <button onclick="toggleVncPasswordVisibility()" class="text-slate-400 hover:text-white transition">
-                <i id="vnc-eye-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
-              </button>
+        <!-- Credentials Box -->
+        <div class="space-y-3 text-xs">
+          <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex items-center justify-between">
+            <div>
+              <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Host / Port</span>
+              <code id="vnc-host-txt" class="text-sky-400 font-mono font-bold text-sm">Configured via VNC_HOST</code>
             </div>
+            <button onclick="copyToClipboard(document.getElementById('vnc-host-txt').textContent, this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+            </button>
           </div>
-          <button onclick="copyToClipboard('CHANGE_ME_VNC_PASSWORD', this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Password
-          </button>
-        </div>
 
-        <div class="bg-subCard border border-borderDark rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
-          <div><strong>Local Client Path:</strong> <code class="text-slate-300">C:\Program Files\TigerVNC\vncviewer.exe</code></div>
-          <div><strong>One-Line Command:</strong> <code class="text-sky-300 select-all">& "C:\Program Files\TigerVNC\vncviewer.exe" 198.51.100.10:5900</code></div>
+          <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex items-center justify-between">
+            <div>
+              <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Password</span>
+              <div class="flex items-center gap-2">
+                <span id="vnc-pwd-txt" class="text-emerald-400 font-mono font-bold text-sm tracking-wider">•••••••••••</span>
+                <button onclick="toggleVncPasswordVisibility()" class="text-slate-400 hover:text-white transition">
+                  <i id="vnc-eye-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <button onclick="copyToClipboard('CHANGE_ME_VNC_PASSWORD', this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Password
+            </button>
+          </div>
+
+          <div class="bg-subCard border border-borderDark rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+            <div><strong>Local Client Path:</strong> <code class="text-slate-300">C:\Program Files\TigerVNC\vncviewer.exe</code></div>
+            <div><strong>One-Line Command:</strong> <code id="vnc-cli-cmd" class="text-sky-300 select-all">&amp; "C:\Program Files\TigerVNC\vncviewer.exe" &lt;VNC_HOST&gt;</code></div>
+          </div>
         </div>
       </div>
 
       <!-- Action Footer -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+      <div class="p-4 border-t border-borderDark bg-subCard flex flex-wrap items-center justify-between gap-3 shrink-0">
         <button onclick="closeVncModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">
           Close
         </button>
@@ -924,9 +973,144 @@
     let countdownSec = 15;
     let currentModalType = 'cpu';
     let incidentLogs = [];
+    let liveHost = (window.location.hostname && !['localhost', '127.0.0.1'].includes(window.location.hostname)) ? window.location.hostname : '';
+    let liveOs = '';
+    let liveVncHost = '';
+    let lastKnownMonitors = [];
+    let lastKnownTotalMonitors = 0;
+    const activeApiErrors = {};
 
     // Initialize icons
     lucide.createIcons();
+
+    function getDisplayHost() {
+      return liveHost || window.location.hostname || 'Monitor Host';
+    }
+
+    function updateHostMetadataUI(host, osName, vncHost) {
+      if (host) liveHost = String(host).trim();
+      if (osName) liveOs = String(osName).trim();
+      if (vncHost) liveVncHost = String(vncHost).trim();
+
+      const displayHost = getDisplayHost();
+      const domainEl = document.getElementById('header-host-domain');
+      if (domainEl) domainEl.textContent = liveHost ? `(${liveHost})` : '';
+
+      const hostBadge = document.getElementById('badge-host');
+      if (hostBadge) {
+        hostBadge.innerHTML = `Host: <span class="text-slate-200 font-medium">${escHtml(displayHost)}</span>`;
+      }
+
+      const osBadge = document.getElementById('badge-os');
+      const osSep = document.getElementById('badge-os-sep');
+      if (osBadge && osSep) {
+        if (liveOs) {
+          osBadge.textContent = liveOs;
+          osBadge.classList.remove('hidden');
+          osSep.classList.remove('hidden');
+        } else {
+          osBadge.classList.add('hidden');
+          osSep.classList.add('hidden');
+        }
+      }
+
+      const sshDirect = document.getElementById('ssh-direct-target');
+      if (sshDirect) sshDirect.textContent = `root@${displayHost}`;
+      const sshFallback = document.getElementById('ssh-fallback-target');
+      if (sshFallback) sshFallback.textContent = `admin@${displayHost}`;
+      const breakdownHost = document.getElementById('modal-breakdown-host');
+      if (breakdownHost) breakdownHost.textContent = `Linux VPS (${displayHost}) Live Subsystem`;
+      const rebootHost = document.getElementById('modal-reboot-host');
+      if (rebootHost) rebootHost.textContent = displayHost;
+
+      if (liveVncHost) {
+        const vncHostEl = document.getElementById('vnc-host-txt');
+        if (vncHostEl) vncHostEl.textContent = liveVncHost;
+        const vncCliEl = document.getElementById('vnc-cli-cmd');
+        if (vncCliEl) vncCliEl.textContent = `& "C:\\Program Files\\TigerVNC\\vncviewer.exe" ${liveVncHost}`;
+      }
+    }
+
+    function copySshDirectTarget(btnElement) {
+      copyToClipboard(`ssh root@${getDisplayHost()}`, btnElement);
+    }
+
+    function syncDesktopBridgeInfo() {
+      if (!(window.pywebview && window.pywebview.api && window.pywebview.api.get_desktop_info)) {
+        return;
+      }
+      Promise.resolve(window.pywebview.api.get_desktop_info()).then(info => {
+        if (!info) return;
+        const trayBadge = document.getElementById('badge-tray-status');
+        if (trayBadge) {
+          if (info.tray_active) {
+            trayBadge.classList.remove('hidden');
+          } else {
+            trayBadge.classList.add('hidden');
+          }
+        }
+        updateHostMetadataUI(info.vps_host || info.host || '', '', info.vnc_host || '');
+      }).catch(() => {});
+    }
+
+    window.addEventListener('pywebviewready', syncDesktopBridgeInfo);
+    updateHostMetadataUI(liveHost, '', '');
+    syncDesktopBridgeInfo();
+
+    function setApiError(source, title, detail, retryFnName) {
+      activeApiErrors[source] = {
+        source,
+        title,
+        detail: String(detail || 'Network or API request failed'),
+        retryFnName,
+        timestamp: new Date().toLocaleTimeString(),
+      };
+      renderApiErrorBanners();
+    }
+
+    function clearApiError(source) {
+      if (activeApiErrors[source]) {
+        delete activeApiErrors[source];
+        renderApiErrorBanners();
+      }
+    }
+
+    function dismissApiError(source) {
+      clearApiError(source);
+    }
+
+    function renderApiErrorBanners() {
+      const container = document.getElementById('api-error-banners');
+      if (!container) return;
+      const entries = Object.values(activeApiErrors);
+      if (entries.length === 0) {
+        container.classList.add('hidden');
+        container.classList.remove('flex');
+        container.innerHTML = '';
+        return;
+      }
+      container.classList.remove('hidden');
+      container.classList.add('flex');
+      container.innerHTML = entries.map(err => `
+        <div class="rounded-xl bg-red-950/75 border border-red-700/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-red-100 shadow-sm">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400 shrink-0"></i>
+            <div class="min-w-0">
+              <span class="font-bold text-red-200">${escHtml(err.title)}:</span>
+              <span class="text-red-100/90 ml-1">${escHtml(err.detail)}</span>
+              <span class="text-red-300/70 ml-2 font-mono text-[11px]">(${escHtml(err.timestamp)})</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${err.retryFnName ? `<button onclick="${err.retryFnName}()" class="px-2.5 py-1 rounded-md bg-red-700 hover:bg-red-600 text-white font-semibold text-[11px] transition">Retry</button>` : ''}
+            <button onclick="dismissApiError('${escHtml(err.source)}')" class="p-1 rounded hover:bg-red-900/80 text-red-300 hover:text-white transition" title="Dismiss">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
 
     // Tab switching
     function switchTab(tabId) {
@@ -938,8 +1122,8 @@
         }
         const btn = document.getElementById(`tab-btn-${t}`);
         if (btn) {
-          btn.classList.remove('bg-sky-600', 'text-white', 'shadow');
-          btn.classList.add('text-slate-400');
+          btn.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-[#1a2232]');
         }
       });
       const activeTab = document.getElementById(`tab-${tabId}`);
@@ -949,8 +1133,8 @@
       }
       const activeBtn = document.getElementById(`tab-btn-${tabId}`);
       if (activeBtn) {
-        activeBtn.classList.remove('text-slate-400');
-        activeBtn.classList.add('bg-sky-600', 'text-white', 'shadow');
+        activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-[#1a2232]');
+        activeBtn.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
       }
       lucide.createIcons();
       if (tabId === 'threats') fetchThreatStats();
@@ -1115,25 +1299,28 @@
 
     function handleServerOutage(err) {
       const errMsg = (err && err.message) ? err.message : 'Connection Refused / Host Unreachable';
+      const displayHost = getDisplayHost();
+      setApiError('health', 'Server Outage / Health Check Failed', errMsg, 'fetchEndpointsHealth');
+
       const badge = document.getElementById('badge-overall');
-      badge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-black bg-red-950 text-red-200 border-2 border-red-600 shadow-[0_0_15px_rgba(239,68,68,0.5)] animate-pulse";
+      badge.className = "inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-black bg-red-950 text-red-200 border border-red-600 shadow-[0_0_15px_rgba(239,68,68,0.4)] animate-pulse uppercase whitespace-nowrap";
       badge.textContent = '';
       const dot = document.createElement('span');
-      dot.className = 'w-3 h-3 rounded-full bg-red-500 animate-ping';
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-ping';
       badge.appendChild(dot);
-      badge.appendChild(document.createTextNode(` 🚨 CRITICAL: ${String(errMsg).toUpperCase()}`));
+      badge.appendChild(document.createTextNode(` CRITICAL: ${String(errMsg).toUpperCase()}`));
 
-      document.getElementById('stat-monitors-count').textContent = `Monitors: 0/6 Offline (Host Unreachable)`;
+      const knownTotal = lastKnownTotalMonitors || lastKnownMonitors.length;
+      document.getElementById('stat-monitors-count').textContent = knownTotal > 0
+        ? `Monitors: 0/${knownTotal} Offline (Host Unreachable)`
+        : `Monitors: Offline (Host Unreachable)`;
       document.getElementById('stat-health-pct').textContent = `System Health: 0.0%`;
       document.getElementById('stat-avg-latency').textContent = `Avg Latency: TIMEOUT`;
       document.getElementById('txt-last-checked').textContent = `Failed: ${new Date().toLocaleTimeString()}`;
 
-      // Reset Telemetry Header Bar
-      document.getElementById('telem-cpu').textContent = `⚡ CPU: OFFLINE`;
-      document.getElementById('telem-ram').textContent = `🧠 RAM: OFFLINE`;
-      document.getElementById('telem-disk').textContent = `💾 Disk: OFFLINE`;
+      // Reset Header Metadata
       document.getElementById('badge-kernel').textContent = `Kernel: Disconnected`;
-      document.getElementById('badge-conns').textContent = `Sockets: 0 Active`;
+      document.getElementById('badge-conns').textContent = `TCP Sockets: 0 Active`;
 
       // Set Cards to Outage State
       document.getElementById('card-cpu-val').textContent = `SERVER DOWN`;
@@ -1146,53 +1333,54 @@
 
       // Render Cards in Down State with Emergency VNC Rescue Banner
       const container = document.getElementById('monitors-list');
+      const vncLabel = liveVncHost ? ` (${escHtml(liveVncHost)})` : '';
       const rescueBanner = `
         <div class="col-span-full bg-amber-950/80 border-2 border-amber-500 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-amber-200 shadow-xl mb-1">
           <div class="flex items-center gap-3">
             <span class="text-2xl">🚨</span>
             <div>
               <div class="font-bold text-sm text-white">Outage / Firewall Block Detected</div>
-              <div class="text-xs text-amber-300">Out-of-band VPS TigerVNC Console is ready to rescue the host directly.</div>
+              <div class="text-xs text-amber-300">Out-of-band VPS TigerVNC Console is ready to rescue ${escHtml(displayHost)} directly.</div>
             </div>
           </div>
           <button onclick="openVncConsole()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
-            <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (198.51.100.10:5900)
+            <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console${vncLabel}
           </button>
         </div>
       `;
-      const defaultMonitors = [
-        { name: "VPS Ping (ICMP)", type: "ping", target: "192.0.2.10" },
-        { name: "SSH Port 22", type: "tcp", target: "192.0.2.10:22" },
-        { name: "Portal Hub (example.com)", type: "http", target: "https://example.com" },
-        { name: "Web App 1", type: "http", target: "https://app1.example.com" },
-        { name: "Web App 2", type: "http", target: "https://app2.example.com" },
-        { name: "Web App 3", type: "http", target: "https://app3.example.com" },
-      ];
-      container.innerHTML = rescueBanner + defaultMonitors.map(m => `
-        <div class="bg-red-950/40 border-2 border-red-800 rounded-xl p-4 flex items-center justify-between shadow-lg">
-          <div class="flex items-center gap-3">
-            <span class="w-3.5 h-3.5 rounded-full bg-red-500 animate-ping"></span>
-            <div>
-              <div class="font-bold text-sm text-red-200">${m.name}</div>
-              <div class="text-xs text-red-400/80">[${m.type.toUpperCase()}] ${m.target}</div>
+      const outageCards = lastKnownMonitors.length > 0
+        ? lastKnownMonitors.map(m => `
+          <div class="bg-red-950/40 border border-red-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping shrink-0"></span>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-red-200 truncate">${escHtml(m.name)}</div>
+                <div class="text-[11px] font-mono text-red-400/80 truncate">[${escHtml((m.type || 'probe').toUpperCase())}] ${escHtml(m.target)}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="inline-block px-2 py-0.5 rounded text-xs font-black bg-red-900 text-white border border-red-600">
+                DOWN
+              </span>
+              <div class="text-[10px] text-red-300 mt-0.5">${escHtml(errMsg)}</div>
             </div>
           </div>
-          <div class="text-right">
-            <span class="inline-block px-2.5 py-1 rounded text-xs font-black bg-red-900 text-white border border-red-600">
-              DOWN
-            </span>
-            <div class="text-[11px] text-red-300 mt-0.5">${errMsg}</div>
+        `).join('')
+        : `
+          <div class="col-span-full bg-red-950/40 border border-red-800 rounded-xl p-4 text-xs text-red-200 flex items-center justify-between gap-3">
+            <span>Unable to reach <strong>${escHtml(displayHost)}</strong> monitoring API (${escHtml(errMsg)}).</span>
+            <button onclick="triggerCheckNow()" class="px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-600 text-white font-semibold shrink-0">Retry Check</button>
           </div>
-        </div>
-      `).join('');
+        `;
+      container.innerHTML = rescueBanner + outageCards;
       if (window.lucide) lucide.createIcons();
 
       if (!serverWasDown) {
         serverWasDown = true;
         playAlertBeep(false);
-        logIncident(`[CRITICAL OUTAGE] Host 192.0.2.10 is DOWN or unreachable! (${errMsg})`, 'alert');
+        logIncident(`[CRITICAL OUTAGE] Host ${displayHost} is DOWN or unreachable! (${errMsg})`, 'alert');
         if (window.pywebview && window.pywebview.api && window.pywebview.api.notify) {
-          window.pywebview.api.notify("Linux VPS ALERT: Host 192.0.2.10 is DOWN!", "CRITICAL SERVER OUTAGE");
+          window.pywebview.api.notify(`Linux VPS ALERT: Host ${displayHost} is DOWN!`, "CRITICAL SERVER OUTAGE");
         }
       }
     }
@@ -1206,34 +1394,41 @@
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const d = await res.json();
-        
-        // Header Telemetry
-        document.getElementById('telem-cpu').textContent = `⚡ CPU: ${d.load_1m || '--'} (${d.cpu_cores || 8} vCPUs • ${d.cpu_pct || '--'})`;
-        document.getElementById('telem-ram').textContent = `🧠 RAM: ${d.ram_used || '--'}/${d.ram_total || '--'} (${d.ram_pct || '--'} • ${d.ram_avail || '--'} avail)`;
-        document.getElementById('telem-disk').textContent = `💾 Disk: ${d.disk_used || '--'}/${d.disk_total || '--'} (${d.disk_pct || '--'} • ${d.disk_avail || '--'} free)`;
-        document.getElementById('badge-kernel').textContent = `Kernel: ${d.kernel || 'Linux'}`;
-        document.getElementById('badge-conns').textContent = `TCP Sockets: ${d.connections || '--'} Active`;
+        clearApiError('telemetry');
+
+        // Live Host / OS / Kernel Metadata
+        const apiHost = d.host || d.hostname || d.ip || '';
+        const apiOs = d.os || d.os_name || d.distro || '';
+        updateHostMetadataUI(apiHost, apiOs, d.vnc_host || '');
+
+        document.getElementById('badge-kernel').innerHTML = `Kernel: <span class="text-slate-200 font-mono">${escHtml(d.kernel || '--')}</span>`;
+        document.getElementById('badge-conns').innerHTML = `TCP Sockets: <span class="text-slate-200 font-medium">${escHtml(d.connections ?? '--')} Active</span>`;
 
         // Dashboard Cards
-        document.getElementById('card-cpu-val').textContent = `Load: ${d.load_1m} (${d.cpu_pct} load)`;
-        document.getElementById('card-cpu-sub').textContent = `${d.cpu_cores} vCPUs • 1m: ${d.load_1m} | 5m: ${d.load_5m} | 15m: ${d.load_15m}`;
-        const cpuPctNum = parseFloat((d.cpu_pct || '0').replace('%', ''));
-        document.getElementById('prog-cpu').style.width = `${Math.min(100, Math.max(0, cpuPctNum))}%`;
+        const cpuCores = d.cpu_cores ?? '--';
+        document.getElementById('card-cpu-val').textContent = `Load: ${d.load_1m ?? '--'} (${d.cpu_pct || '--'})`;
+        document.getElementById('card-cpu-sub').textContent = `${cpuCores} vCPUs • 1m: ${d.load_1m ?? '--'} | 5m: ${d.load_5m ?? '--'} | 15m: ${d.load_15m ?? '--'}`;
+        const cpuPctNum = parseFloat(String(d.cpu_pct || '0').replace('%', ''));
+        document.getElementById('prog-cpu').style.width = `${Math.min(100, Math.max(0, isNaN(cpuPctNum) ? 0 : cpuPctNum))}%`;
 
-        document.getElementById('card-ram-val').textContent = `${d.ram_used} / ${d.ram_total} (${d.ram_pct})`;
-        document.getElementById('card-ram-sub').textContent = `${d.ram_avail} Available • ${d.ram_free} Free • ${d.ram_cache} Cache`;
-        const ramPctNum = parseFloat((d.ram_pct || '0').replace('%', ''));
-        document.getElementById('prog-ram').style.width = `${Math.min(100, Math.max(0, ramPctNum))}%`;
+        document.getElementById('card-ram-val').textContent = `${d.ram_used || '--'} / ${d.ram_total || '--'} (${d.ram_pct || '--'})`;
+        document.getElementById('card-ram-sub').textContent = `${d.ram_avail || '--'} Avail • ${d.ram_free || '--'} Free${d.ram_cache ? ` • ${d.ram_cache} Cache` : ''}`;
+        const ramPctNum = parseFloat(String(d.ram_pct || '0').replace('%', ''));
+        document.getElementById('prog-ram').style.width = `${Math.min(100, Math.max(0, isNaN(ramPctNum) ? 0 : ramPctNum))}%`;
 
-        document.getElementById('card-disk-val').textContent = `${d.disk_used} / ${d.disk_total} (${d.disk_pct})`;
-        document.getElementById('card-disk-sub').textContent = `${d.disk_avail} Free Available • /dev/sda1 (ext4)`;
-        const diskPctNum = parseFloat((d.disk_pct || '0').replace('%', ''));
-        document.getElementById('prog-disk').style.width = `${Math.min(100, Math.max(0, diskPctNum))}%`;
+        document.getElementById('card-disk-val').textContent = `${d.disk_used || '--'} / ${d.disk_total || '--'} (${d.disk_pct || '--'})`;
+        const diskFs = d.disk_fs || d.filesystem || '';
+        document.getElementById('card-disk-sub').textContent = `${d.disk_avail || '--'} Free Available${diskFs ? ` • ${diskFs}` : ''}`;
+        const diskPctNum = parseFloat(String(d.disk_pct || '0').replace('%', ''));
+        document.getElementById('prog-disk').style.width = `${Math.min(100, Math.max(0, isNaN(diskPctNum) ? 0 : diskPctNum))}%`;
 
-        document.getElementById('card-sys-val').textContent = `⏱️ ${d.uptime || '--'}`;
+        document.getElementById('card-sys-val').textContent = d.uptime || '--';
+        const sysParts = [d.kernel ? `Linux ${String(d.kernel).replace(/^Linux\s*/i, '')}` : '', apiOs || (apiHost ? `${apiHost}` : '')].filter(Boolean);
+        document.getElementById('card-sys-sub').textContent = sysParts.length > 0 ? sysParts.join(' • ') : getDisplayHost();
 
       } catch (err) {
         console.error("Telemetry fetch error:", err);
+        setApiError('telemetry', 'Telemetry Fetch Failed', err.message || 'Unable to load /api/telemetry', 'fetchTelemetry');
       }
     }
 
@@ -1247,57 +1442,71 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         consecutiveHealthFailures = 0;
+        clearApiError('health');
+
+        if (data.host || data.hostname) {
+          updateHostMetadataUI(data.host || data.hostname, data.os || '', '');
+        }
+        const monitors = Array.isArray(data.monitors) ? data.monitors : [];
+        const totalMonitors = data.total_monitors ?? monitors.length;
+        const upCount = data.up_count ?? monitors.filter(m => m.is_up).length;
+        const downCount = data.down_count ?? Math.max(0, totalMonitors - upCount);
+        lastKnownMonitors = monitors;
+        lastKnownTotalMonitors = totalMonitors;
 
         // Handle recovery if server was down previously
         if (serverWasDown) {
           serverWasDown = false;
+          const displayHost = getDisplayHost();
           playAlertBeep(true);
-          logIncident(`[RECOVERY] Linux VPS 192.0.2.10 is back ONLINE! All services responding.`, 'recovery');
+          logIncident(`[RECOVERY] Linux VPS (${displayHost}) is back ONLINE! All services responding.`, 'recovery');
           if (window.pywebview && window.pywebview.api && window.pywebview.api.notify) {
-            window.pywebview.api.notify("Linux VPS: Host 192.0.2.10 has RECOVERED!", "SERVER RESTORED");
+            window.pywebview.api.notify(`Linux VPS: Host ${displayHost} has RECOVERED!`, "SERVER RESTORED");
           }
         }
 
         // Overall badge
         const badge = document.getElementById('badge-overall');
-        if (data.status === 'healthy') {
-          badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800";
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ALL SYSTEMS OPERATIONAL (${data.up_count}/${data.total_monitors})`;
+        if (data.status === 'healthy' || downCount === 0) {
+          badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase whitespace-nowrap";
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ALL SYSTEMS OPERATIONAL (${upCount}/${totalMonitors})`;
         } else {
-          badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-red-950/80 text-red-400 border border-red-800";
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span> OUTAGE: ${data.down_count} OF ${data.total_monitors} DOWN`;
+          badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide bg-red-950/80 text-red-400 border border-red-700 uppercase whitespace-nowrap";
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span> OUTAGE: ${downCount} OF ${totalMonitors} DOWN`;
         }
 
-        document.getElementById('stat-monitors-count').textContent = `Monitors: ${data.up_count}/${data.total_monitors} Operational`;
-        document.getElementById('stat-health-pct').textContent = `System Health: ${data.health_pct}%`;
-        document.getElementById('stat-avg-latency').textContent = `Avg Latency: ${data.avg_latency_ms} ms`;
-        document.getElementById('txt-last-checked').textContent = `Last check: ${data.timestamp.split(' ')[1]}`;
+        document.getElementById('stat-monitors-count').textContent = `Monitors: ${upCount}/${totalMonitors} Operational`;
+        document.getElementById('stat-health-pct').textContent = `System Health: ${data.health_pct ?? '--'}%`;
+        document.getElementById('stat-avg-latency').textContent = `Avg Latency: ${data.avg_latency_ms ?? '--'} ms`;
+        const tsPart = data.timestamp ? (data.timestamp.includes(' ') ? data.timestamp.split(' ')[1] : data.timestamp) : new Date().toLocaleTimeString();
+        document.getElementById('txt-last-checked').innerHTML = `Last check: <span class="text-slate-200 font-mono">${escHtml(tsPart)}</span>`;
 
         // Render Cards
         const container = document.getElementById('monitors-list');
-        container.innerHTML = data.monitors.map(m => `
-          <div class="bg-cardBg border border-borderDark rounded-xl p-4 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-3">
-              <span class="w-3 h-3 rounded-full ${m.is_up ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]' : 'bg-red-500 animate-ping'}"></span>
-              <div>
-                <div class="font-bold text-sm text-white">${m.name}</div>
-                <div class="text-xs text-slate-400">[${m.type.toUpperCase()}] ${m.target}</div>
+        container.innerHTML = monitors.map(m => `
+          <div class="bg-cardBg border border-borderDark rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${m.is_up ? 'bg-emerald-400' : 'bg-red-500 animate-ping'}"></span>
+              <div class="min-w-0">
+                <div class="font-semibold text-sm text-white truncate">${escHtml(m.name)}</div>
+                <div class="text-[11px] font-mono text-slate-400 truncate">[${escHtml((m.type || 'probe').toUpperCase())}] ${escHtml(m.target)}</div>
               </div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5 shrink-0">
               <div class="text-right">
-                <span class="inline-block px-2 py-0.5 rounded text-xs font-bold ${m.is_up ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-red-950 text-red-400 border border-red-800'}">
-                  ${m.is_up ? `${m.latency_ms} ms` : 'DOWN'}
+                <span class="inline-block px-2 py-0.5 rounded font-mono text-xs font-semibold ${m.is_up ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-red-950 text-red-400 border border-red-800'}">
+                  ${m.is_up ? `${escHtml(m.latency_ms)} ms` : 'DOWN'}
                 </span>
-                <div class="text-[11px] text-slate-400 mt-0.5">${m.message}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${escHtml(m.message || '')}</div>
               </div>
-              ${m.type === 'http' ? `<a href="${m.target}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-400 text-xs font-semibold">🌐 Open</a>` : ''}
+              ${m.type === 'http' ? `<a href="${escHtml(m.target)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 text-xs font-medium transition"><i data-lucide="globe" class="w-3.5 h-3.5"></i> Open</a>` : ''}
             </div>
           </div>
         `).join('');
+        if (window.lucide) lucide.createIcons();
 
         // Log to incident history
-        data.monitors.forEach(m => {
+        monitors.forEach(m => {
           if (!m.is_up) {
             logIncident(`[ALERT] ${m.name}: ${m.message}`, 'alert');
           }
@@ -1306,6 +1515,7 @@
       } catch (err) {
         consecutiveHealthFailures++;
         console.warn(`Endpoints health fetch failed (${consecutiveHealthFailures}/3):`, err);
+        setApiError('health', 'Health Check Failed', `${err.message || 'Unable to reach /api/endpoints-health'} (attempt ${consecutiveHealthFailures}/3)`, 'fetchEndpointsHealth');
         if (consecutiveHealthFailures >= 3) {
           handleServerOutage(err);
         }
@@ -1385,8 +1595,9 @@
     async function fetchIncidents() {
       try {
         const res = await fetch('/api/incidents?limit=250');
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const d = await res.json();
+        clearApiError('incidents');
         const serverLogs = d.incidents || [];
         if (serverLogs.length > 0) {
           incidentLogs = serverLogs;
@@ -1394,6 +1605,7 @@
         }
       } catch (err) {
         console.error("Incidents fetch error:", err);
+        setApiError('incidents', 'Incident Log Fetch Failed', err.message || 'Unable to load /api/incidents', 'fetchIncidents');
       }
     }
 
@@ -1418,11 +1630,13 @@
     async function fetchThreatStats() {
       try {
         const res = await fetch('/api/stats');
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const d = await res.json();
+        clearApiError('threats');
         document.getElementById('threat-attacks-24h').textContent = d.attacks_24h ? Number(d.attacks_24h).toLocaleString() : '--';
-        document.getElementById('threat-active-bans').textContent = d.active_bans_count || '--';
-        document.getElementById('telem-bans').textContent = `🛡️ Active Bans: ${d.active_bans_count || '--'}`;
+        document.getElementById('threat-active-bans').textContent = d.active_bans_count ?? '--';
+        const telemBans = document.getElementById('telem-bans');
+        if (telemBans) telemBans.textContent = `Active Bans: ${d.active_bans_count ?? '--'}`;
 
         const topIps = d.top_ips || [];
         if (topIps.length > 0) {
@@ -1432,21 +1646,21 @@
         const tbody = document.getElementById('threat-table-body');
         tbody.innerHTML = topIps.map(ip => `
           <tr class="hover:bg-slate-800/50 transition">
-            <td class="px-4 py-3 font-mono font-bold text-sky-400">${ip.ip}</td>
+            <td class="px-4 py-3 font-mono font-bold text-sky-400">${escHtml(ip.ip)}</td>
             <td class="px-4 py-3 font-bold">${Number(ip.count).toLocaleString()}</td>
-            <td class="px-4 py-3">${ip.country || 'Unknown'}</td>
+            <td class="px-4 py-3">${escHtml(ip.country || 'Unknown')}</td>
             <td class="px-4 py-3">
               <span class="px-2 py-0.5 rounded text-[11px] font-bold ${ip.is_banned ? 'bg-red-950 text-red-400 border border-red-800' : 'bg-slate-800 text-slate-400'}">
                 ${ip.is_banned ? 'BANNED' : 'MONITORED'}
               </span>
             </td>
             <td class="px-4 py-3 text-right">
-              <button onclick="inspectIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-sky-400 font-semibold mr-1.5">
+              <button onclick="inspectIp('${escHtml(ip.ip)}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-sky-400 font-semibold mr-1.5">
                 Inspect
               </button>
               ${ip.is_banned 
-                ? `<button onclick="unbanIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-emerald-700 text-emerald-400">Unban</button>`
-                : `<button onclick="banIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-semibold">Ban</button>`
+                ? `<button onclick="unbanIp('${escHtml(ip.ip)}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-emerald-700 text-emerald-400">Unban</button>`
+                : `<button onclick="banIp('${escHtml(ip.ip)}')" class="px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-semibold">Ban</button>`
               }
             </td>
           </tr>
@@ -1454,6 +1668,11 @@
 
       } catch (err) {
         console.error("Threat stats fetch error:", err);
+        setApiError('threats', 'Threat Intel Fetch Failed', err.message || 'Unable to load /api/stats', 'fetchThreatStats');
+        const tbody = document.getElementById('threat-table-body');
+        if (tbody && !tbody.children.length) {
+          tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-red-300">Failed to load threat intelligence (${escHtml(err.message)}).</td></tr>`;
+        }
       }
     }
 
@@ -2411,8 +2630,9 @@
     async function fetchIntegrityStatus() {
       try {
         const res = await fetch('/api/integrity-status');
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const d = await res.json();
+        clearApiError('integrity');
         
         const countEl = document.getElementById('badge-fim-count');
         if (countEl) countEl.textContent = `${(d.watched_files_count || 3139).toLocaleString()} Watched Files`;
@@ -2470,6 +2690,7 @@
         }
       } catch (err) {
         console.error("Integrity fetch error:", err);
+        setApiError('integrity', 'File Integrity Fetch Failed', err.message || 'Unable to load /api/integrity-status', 'fetchIntegrityStatus');
       }
     }
 
@@ -2535,7 +2756,7 @@
         fetchTelemetry();
         fetchEndpointsHealth();
       }
-      document.getElementById('txt-countdown').textContent = `• Next check: ${countdownSec}s`;
+      document.getElementById('txt-countdown').innerHTML = `Next check: <span class="font-mono">${countdownSec}s</span>`;
     }, 1000);
 
     // Initial load

@@ -1,12 +1,13 @@
 """
-Main Application Entry Point for Server Status Monitor.
-Orchestrates the CustomTkinter GUI, background monitoring engine, and Windows System Tray.
+Legacy CustomTkinter Application Entry Point for Server Status Monitor.
+
+DEPRECATED: `desktop_app.py` (pywebview + `web_index.html`) is the canonical
+desktop client and sole owner of the `ServerStatusMonitor` Windows Startup
+registry entry. `monitor_engine.py` remains supported for headless/local use.
 """
 
-import os
 import sys
-import threading
-import winreg
+import warnings
 
 from config import ConfigManager
 from gui import ServerMonitorGUI
@@ -14,38 +15,18 @@ from monitor_engine import MonitorEngine
 from notifier import Notifier
 from tray_manager import TrayManager
 
-REG_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-REG_APP_NAME = "ServerStatusMonitor"
-
 
 def toggle_windows_autostart(enable: bool):
-    """Adds or removes the monitor from Windows Startup registry."""
-    try:
-        key = winreg.OpenKey(
-            winreg.HKEY_CURRENT_USER,
-            REG_RUN_KEY,
-            0,
-            winreg.KEY_SET_VALUE | winreg.KEY_READ,
-        )
-        if enable:
-            pythonw = os.path.join(
-                os.path.dirname(sys.executable), "pythonw.exe"
-            )
-            if not os.path.exists(pythonw):
-                pythonw = sys.executable
-            app_script = os.path.abspath(
-                os.path.join(os.path.dirname(__file__), "app.py")
-            )
-            cmd = f'"{pythonw}" "{app_script}" --minimized'
-            winreg.SetValueEx(key, REG_APP_NAME, 0, winreg.REG_SZ, cmd)
-        else:
-            try:
-                winreg.DeleteValue(key, REG_APP_NAME)
-            except FileNotFoundError:
-                pass
-        winreg.CloseKey(key)
-    except Exception as e:
-        print(f"Error updating registry autostart: {e}")
+    """Deprecated wrapper that delegates Windows Startup ownership to desktop_app.py."""
+    warnings.warn(
+        "app.toggle_windows_autostart is deprecated; desktop_app.py is the sole "
+        "owner of the ServerStatusMonitor Windows Startup registry entry.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    from desktop_app import toggle_windows_autostart as desktop_toggle_autostart
+
+    return desktop_toggle_autostart(enable)
 
 
 def main():

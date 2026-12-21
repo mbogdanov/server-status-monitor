@@ -1,12 +1,21 @@
 """
-Resource Breakdown & Consumption Inspector Dialog.
-Provides deep forensic insights into CPU, RAM, and Root Disk consumption on Linux VPS.
+DEPRECATED: Legacy CustomTkinter Resource Breakdown & Consumption Inspector Dialog.
+
+This module is deprecated and superseded by the interactive Resource Consumption
+Inspector modal in `web_index.html` (served via `desktop_app.py`).
 """
 
 import threading
 from typing import Any, Dict, List, Optional
+import warnings
 import customtkinter as ctk
 from remote_ops import RemoteOps
+
+warnings.warn(
+    "resource_inspector_dialog.py is deprecated and superseded by web_index.html via desktop_app.py.",
+    DeprecationWarning,
+    stacklevel=2,
+)
 
 
 class ResourceBreakdownDialog(ctk.CTkToplevel):

@@ -3,6 +3,7 @@ Linux VPS Server Status & Control Center - Native Desktop App (Option 1)
 Powered by pywebview (Edge WebView2) and connected to https://monitor.example.com (Option 2).
 """
 
+import ctypes
 import json
 import os
 import socket
@@ -10,9 +11,14 @@ import subprocess
 import sys
 import time
 import threading
+import urllib.parse
 import webbrowser
-import winreg
-from typing import Optional
+from typing import Optional, Tuple
+
+try:
+    import winreg
+except ImportError:
+    winreg = None
 
 import requests
 from PIL import Image
@@ -30,7 +36,7 @@ MONITOR_BASE_URL = os.environ.get("MONITOR_BASE_URL", "https://monitor.example.c
 URL = MONITOR_BASE_URL
 API_HEALTH = f"{MONITOR_BASE_URL}/api/endpoints-health"
 API_HEADERS = {"X-Monitor-Api-Key": API_KEY} if API_KEY else {}
-VPS_HOST = os.environ.get("VPS_HOST", "192.0.2.10")
+VPS_HOST = os.environ.get("VPS_HOST", "").strip()
 DIR = os.path.dirname(os.path.abspath(__file__))
 
 ICON_GREEN = os.path.join(DIR, "icon_green.png")
@@ -42,8 +48,74 @@ REG_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 REG_APP_NAME = "ServerStatusMonitor"
 
 
+def _default_host_label() -> str:
+    """Returns the best available host label from environment without hardcoded IPs."""
+    if VPS_HOST:
+        return VPS_HOST
+    parsed = urllib.parse.urlparse(MONITOR_BASE_URL)
+    return parsed.hostname or "Monitor Host"
+
+
+def get_primary_work_area() -> Tuple[int, int]:
+    """Returns (width, height) of the primary monitor work area excluding the taskbar."""
+    if sys.platform == "win32":
+        try:
+            class _RECT(ctypes.Structure):
+                _fields_ = [
+                    ("left", ctypes.c_long),
+                    ("top", ctypes.c_long),
+                    ("right", ctypes.c_long),
+                    ("bottom", ctypes.c_long),
+                ]
+
+            rect = _RECT()
+            spi_getworkarea = 0x0030
+            if ctypes.windll.user32.SystemParametersInfoW(spi_getworkarea, 0, ctypes.byref(rect), 0):
+                w = int(rect.right - rect.left)
+                h = int(rect.bottom - rect.top)
+                if w > 0 and h > 0:
+                    return w, h
+        except Exception:
+            pass
+
+    try:
+        screens = getattr(webview, "screens", None)
+        if screens:
+            primary = screens[0]
+            w = int(getattr(primary, "width", 0))
+            h = int(getattr(primary, "height", 0))
+            if w > 0 and h > 0:
+                return w, max(480, h - 48)
+    except Exception:
+        pass
+
+    return 1366, 728
+
+
+def compute_window_geometry(
+    work_area: Optional[Tuple[int, int]] = None,
+    preferred_width: int = 1280,
+    preferred_height: int = 820,
+    max_ratio: float = 0.85,
+) -> Tuple[int, int, Tuple[int, int]]:
+    """Computes (width, height, (min_width, min_height)) clamped to max_ratio of the work area."""
+    work_w, work_h = work_area if work_area is not None else get_primary_work_area()
+    max_w = max(320, int(work_w * max_ratio))
+    max_h = max(240, int(work_h * max_ratio))
+
+    width = min(preferred_width, max_w)
+    height = min(preferred_height, max_h)
+
+    min_width = min(800, width)
+    min_height = min(520, height)
+    return width, height, (min_width, min_height)
+
+
 def toggle_windows_autostart(enable: bool):
-    """Adds or removes the monitor from Windows Startup registry."""
+    """Adds or removes the canonical desktop_app.py monitor from Windows Startup registry."""
+    if winreg is None:
+        print("Windows registry is unavailable on this platform.")
+        return
     try:
         key = winreg.OpenKey(
             winreg.HKEY_CURRENT_USER,
@@ -68,7 +140,7 @@ def toggle_windows_autostart(enable: bool):
         print(f"Error updating registry autostart: {e}")
 
 
-VNC_HOST = os.environ.get("VNC_HOST", "198.51.100.10:5900")
+VNC_HOST = os.environ.get("VNC_HOST", "").strip()
 VNC_PASS = os.environ.get("VNC_PASS", "")
 VNC_EXE = os.environ.get("VNC_EXE", r"C:\Program Files\TigerVNC\vncviewer.exe")
 
@@ -261,14 +333,24 @@ class DesktopBridge:
             self._app.window.hide()
         return True
 
+    def get_desktop_info(self):
+        """Exposes desktop runtime metadata (tray status and configured hosts) to web_index.html."""
+        return {
+            "tray_active": bool(self._app and self._app.tray_icon is not None),
+            "host": self._app.host_label if self._app else _default_host_label(),
+            "vps_host": VPS_HOST,
+            "vnc_host": VNC_HOST,
+            "monitor_base_url": MONITOR_BASE_URL,
+        }
 
 
 class ServerMonitorApp:
     def __init__(self, start_minimized: bool = False):
         self.start_minimized = start_minimized
         self.window: Optional[webview.Window] = None
-        self.tray_icon: Optional[pystray.Icon] = None
+        self.tray_icon = None
         self.bridge: DesktopBridge = DesktopBridge(self)
+        self._proxy_server = None
         self.is_exiting = False
         self.last_status = "unknown"
         self.down_monitors_history = set()
@@ -276,6 +358,8 @@ class ServerMonitorApp:
         self.first_minimize_warned = False
         self.server_was_down = False
         self.consecutive_failures = 0
+        self.total_monitors = 0
+        self.host_label = _default_host_label()
 
         # Load icon images for tray
         self.icons = {
@@ -375,26 +459,50 @@ class ServerMonitorApp:
         if self.window:
             self.window.hide()
 
+    def _shutdown_proxy(self):
+        """Shuts down the ephemeral local auth proxy if it is running."""
+        proxy = getattr(self, "_proxy_server", None)
+        if proxy is not None:
+            self._proxy_server = None
+            try:
+                proxy.shutdown()
+                proxy.server_close()
+            except Exception:
+                pass
+
     def on_closing(self):
-        """Intercepts window close button to minimize to tray instead."""
-        if not self.is_exiting:
+        """Minimizes to tray only when a tray icon is active; exits cleanly otherwise."""
+        if self.is_exiting:
+            return True
+
+        if self.tray_icon is not None:
             self.hide_window()
-            if self.tray_icon and not self.first_minimize_warned:
+            if not self.first_minimize_warned:
                 self.first_minimize_warned = True
                 self.tray_icon.notify(
                     "Monitor continues running in the background. Right-click the tray icon to restore or exit.",
                     "Minimized to Tray",
                 )
             return False  # Prevent window destruction
+
+        self.is_exiting = True
+        self._shutdown_proxy()
         return True
 
     def update_tray_status(self, status: str, down_count: int, total_count: int, avg_latency: int = 0):
         if not self.tray_icon:
             return
 
-        tooltip = f"Linux VPS: {total_count - down_count}/{total_count} Operational ({avg_latency}ms)"
-        if down_count > 0:
+        if total_count <= 0:
+            tooltip = (
+                f"Linux VPS ({self.host_label}) ALERT: HOST UNREACHABLE!"
+                if status == "red"
+                else f"Linux VPS ({self.host_label}): Waiting for monitor data..."
+            )
+        elif down_count > 0:
             tooltip = f"Linux VPS ALERT: {down_count} OF {total_count} DOWN!"
+        else:
+            tooltip = f"Linux VPS: {total_count - down_count}/{total_count} Operational ({avg_latency}ms)"
 
         img = self.icons.get(status) or self.icons["default"]
         if img:
@@ -406,53 +514,58 @@ class ServerMonitorApp:
         Direct client-side multi-protocol probe from this computer to the VPS.
         Tests ICMP ping, SSH TCP port 22, and Web TCP port 443 independently.
         """
-        results = {"ping": False, "ssh": False, "web": False, "ping_ms": 0}
+        results = {"ping": False, "ssh": False, "web": False, "vnc": False, "ping_ms": 0}
+        target_host = VPS_HOST or urllib.parse.urlparse(MONITOR_BASE_URL).hostname or ""
 
-        # 1. ICMP Ping probe
-        try:
-            t0 = time.time()
-            p = subprocess.run(
-                ["ping", "-n", "1", "-w", "2000", VPS_HOST],
-                capture_output=True,
-                text=True,
-                timeout=3,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
-            )
-            if p.returncode == 0:
-                results["ping"] = True
-                results["ping_ms"] = max(1, round((time.time() - t0) * 1000))
-        except Exception:
-            pass
+        if target_host:
+            # 1. ICMP Ping probe
+            try:
+                t0 = time.time()
+                ping_cmd = ["ping", "-n", "1", "-w", "2000", target_host] if sys.platform == "win32" else ["ping", "-c", "1", "-W", "2", target_host]
+                p = subprocess.run(
+                    ping_cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=3,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                if p.returncode == 0:
+                    results["ping"] = True
+                    results["ping_ms"] = max(1, round((time.time() - t0) * 1000))
+            except Exception:
+                pass
 
-        # 2. TCP Port 22 probe (SSH)
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(2.5)
-            s.connect((VPS_HOST, 22))
-            s.close()
-            results["ssh"] = True
-        except Exception:
-            results["ssh"] = False
+            # 2. TCP Port 22 probe (SSH)
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(2.5)
+                s.connect((target_host, 22))
+                s.close()
+                results["ssh"] = True
+            except Exception:
+                results["ssh"] = False
 
-        # 3. TCP Port 443 probe (HTTPS)
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(2.5)
-            s.connect((VPS_HOST, 443))
-            s.close()
-            results["web"] = True
-        except Exception:
-            results["web"] = False
+            # 3. TCP Port 443 probe (HTTPS)
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(2.5)
+                s.connect((target_host, 443))
+                s.close()
+                results["web"] = True
+            except Exception:
+                results["web"] = False
 
         # 4. Out-of-band VNC probe (TigerVNC Port)
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(2.0)
-            s.connect((VNC_HOST.split(":")[0], int(VNC_HOST.split(":")[1])))
-            s.close()
-            results["vnc"] = True
-        except Exception:
-            results["vnc"] = False
+        if VNC_HOST and ":" in VNC_HOST:
+            try:
+                vnc_ip, vnc_port = VNC_HOST.rsplit(":", 1)
+                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                s.settimeout(2.0)
+                s.connect((vnc_ip, int(vnc_port)))
+                s.close()
+                results["vnc"] = True
+            except Exception:
+                results["vnc"] = False
 
         return results
 
@@ -488,7 +601,8 @@ class ServerMonitorApp:
         is_firewall_ban = probes["ping"] and not probes["ssh"] and not probes["web"]
         custom_reason = "Client IP Blocked by Server Firewall (Fail2ban/UFW)" if is_firewall_ban else f"Host Unreachable: {reason}"
 
-        self.update_tray_status("red", 6, 6, 0)
+        total = self.total_monitors
+        self.update_tray_status("red", total, total, 0)
         if not self.server_was_down:
             self.server_was_down = True
             if self.tray_icon:
@@ -496,7 +610,7 @@ class ServerMonitorApp:
                 notify_msg = (
                     f"VPS answers Ping, but SSH & Web are BLOCKED! ({diag_str})"
                     if is_firewall_ban
-                    else f"Primary VPS 192.0.2.10 is DOWN! ({diag_str})"
+                    else f"Primary VPS ({self.host_label}) is DOWN! ({diag_str})"
                 )
                 self.tray_icon.notify(notify_msg, notify_title)
 
@@ -516,10 +630,15 @@ class ServerMonitorApp:
                 if r.status_code == 200:
                     self.consecutive_failures = 0
                     d = r.json()
-                    down_count = d.get("down_count", 0)
-                    total = d.get("total_monitors", 6)
-                    avg_lat = d.get("avg_latency_ms", 0)
                     monitors = d.get("monitors", [])
+                    down_count = d.get("down_count", 0)
+                    total = d.get("total_monitors", len(monitors))
+                    avg_lat = d.get("avg_latency_ms", 0)
+                    if total:
+                        self.total_monitors = total
+                    live_host = d.get("host") or d.get("hostname")
+                    if live_host:
+                        self.host_label = str(live_host)
 
                     status = "green"
                     if down_count > 0:
@@ -532,7 +651,7 @@ class ServerMonitorApp:
                         self.server_was_down = False
                         if self.tray_icon:
                             self.tray_icon.notify(
-                                "Linux VPS (192.0.2.10) is back ONLINE! All services operational.",
+                                f"Linux VPS ({self.host_label}) is back ONLINE! All services operational.",
                                 "SERVER RECOVERED",
                             )
                         # Re-sync GUI window back to operational state
@@ -574,8 +693,9 @@ class ServerMonitorApp:
             time.sleep(15)
 
     def quit(self):
-        """Cleans up tray and destroys window to quit."""
+        """Cleans up tray, local auth proxy, and destroys window to quit."""
         self.is_exiting = True
+        self._shutdown_proxy()
         if self.tray_icon:
             self.tray_icon.stop()
         if self.window:
@@ -706,27 +826,26 @@ class ServerMonitorApp:
         # Start background health poller for tray & toasts
         threading.Thread(target=self.background_health_loop, daemon=True).start()
 
-        bridge = DesktopBridge(self)
+        bridge = self.bridge
         launch_url = self._start_local_auth_proxy()
+        width, height, min_size = compute_window_geometry()
+        start_hidden = bool(self.start_minimized and self.tray_icon is not None)
+        if self.start_minimized and not start_hidden:
+            print("System tray unavailable; ignoring --minimized to avoid a hidden unreachable window.")
 
         # Create hardware-accelerated WebView2 window (authenticated via loopback header proxy)
         self.window = webview.create_window(
             title="Linux VPS Server Status & Control Center",
             url=launch_url,
             js_api=bridge,
-            width=1280,
-            height=850,
-            min_size=(900, 600),
+            width=width,
+            height=height,
+            min_size=min_size,
             background_color="#0b1120",
+            hidden=start_hidden,
         )
 
         self.window.events.closing += self.on_closing
-
-        if self.start_minimized:
-            def _minimize_init():
-                time.sleep(0.5)
-                self.hide_window()
-            threading.Thread(target=_minimize_init, daemon=True).start()
 
         # Run pywebview with Edge Chromium backend
         webview.start(debug=False)
