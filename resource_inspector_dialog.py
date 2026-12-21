@@ -3,10 +3,32 @@ Resource Breakdown & Consumption Inspector Dialog.
 Provides deep forensic insights into CPU, RAM, and Root Disk consumption on Linux VPS.
 """
 
+import queue
 import threading
-from typing import Any, Dict, List, Optional
+import tkinter as tk
+from typing import Any, Callable, Dict, List, Optional
 import customtkinter as ctk
 from remote_ops import RemoteOps
+
+
+def _get_rss_badge_color(rss_val: Any) -> str:
+    """Safely determine RAM RSS badge color without crashing on malformed strings."""
+    if not isinstance(rss_val, str):
+        return "#334155"
+    text = rss_val.strip()
+    if not text:
+        return "#334155"
+    if "GB" in text:
+        return "#9333ea"
+    if "MB" in text:
+        parts = text.split()
+        if parts:
+            try:
+                if int(float(parts[0])) > 250:
+                    return "#0284c7"
+            except (ValueError, TypeError, OverflowError):
+                return "#334155"
+    return "#334155"
 
 
 class ResourceBreakdownDialog(ctk.CTkToplevel):
@@ -46,6 +68,11 @@ class ResourceBreakdownDialog(ctk.CTkToplevel):
         except Exception:
             pass
 
+        self._request_generation: int = 0
+        self._ui_queue: queue.Queue = queue.Queue()
+        self._ui_queue_after_id: Optional[str] = None
+        self._is_closing: bool = False
+
         self._build_top_bar()
         self._build_header_card()
 
@@ -53,9 +80,60 @@ class ResourceBreakdownDialog(ctk.CTkToplevel):
         self.scroll_body.pack(fill="both", expand=True, padx=16, pady=8)
 
         self._build_footer()
+        self._drain_ui_queue()
 
         # Load initial data
         self.switch_resource(self.current_type)
+
+    def _widget_alive(self) -> bool:
+        if self._is_closing:
+            return False
+        try:
+            return bool(self.winfo_exists())
+        except Exception:
+            return False
+
+    def _enqueue_ui_callback(self, callback: Callable[[], None]) -> None:
+        if not self._is_closing:
+            self._ui_queue.put(callback)
+
+    def _drain_ui_queue(self) -> None:
+        if self._ui_queue_after_id is not None:
+            try:
+                self.after_cancel(self._ui_queue_after_id)
+            except Exception:
+                pass
+            self._ui_queue_after_id = None
+        if not self._widget_alive():
+            return
+        while True:
+            try:
+                callback = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            if not self._widget_alive():
+                break
+            try:
+                callback()
+            except tk.TclError:
+                pass
+            except Exception:
+                pass
+        if self._widget_alive():
+            try:
+                self._ui_queue_after_id = self.after(50, self._drain_ui_queue)
+            except Exception:
+                pass
+
+    def destroy(self):
+        self._is_closing = True
+        if self._ui_queue_after_id is not None:
+            try:
+                self.after_cancel(self._ui_queue_after_id)
+            except Exception:
+                pass
+            self._ui_queue_after_id = None
+        super().destroy()
 
     def _build_top_bar(self):
         self.top_bar = ctk.CTkFrame(self, fg_color="#1e293b", corner_radius=10)
@@ -205,6 +283,13 @@ class ResourceBreakdownDialog(ctk.CTkToplevel):
         self.refresh_current()
 
     def refresh_current(self):
+        if not self._widget_alive():
+            return
+
+        self._request_generation += 1
+        request_gen = self._request_generation
+        res_type = self.current_type
+
         # Clear scroll body and show loading state
         for widget in self.scroll_body.winfo_children():
             widget.destroy()
@@ -222,17 +307,25 @@ class ResourceBreakdownDialog(ctk.CTkToplevel):
         )
         loading_lbl.pack(pady=40)
 
-        res_type = self.current_type
-
         def _fetch_worker():
             data = self.remote_ops.get_resource_breakdown(res_type)
-            if self.winfo_exists():
-                self.after(0, lambda: self._render_data(res_type, data))
+            self._enqueue_ui_callback(
+                lambda rt=res_type, d=data, gen=request_gen: self._render_data(rt, d, gen)
+            )
 
         threading.Thread(target=_fetch_worker, daemon=True).start()
 
-    def _render_data(self, res_type: str, data: Optional[Dict[str, Any]]):
-        if not self.winfo_exists():
+    def _render_data(
+        self,
+        res_type: str,
+        data: Optional[Dict[str, Any]],
+        request_gen: Optional[int] = None,
+    ):
+        if not self._widget_alive():
+            return
+        if request_gen is not None and request_gen != self._request_generation:
+            return
+        if res_type != self.current_type:
             return
 
         for widget in self.scroll_body.winfo_children():
@@ -476,14 +569,15 @@ class ResourceBreakdownDialog(ctk.CTkToplevel):
             p_row.pack(fill="x", padx=8, pady=3)
 
             rss_val = p.get("rss", "--")
-            badge_bg = "#9333ea" if "GB" in rss_val else "#0284c7" if "MB" in rss_val and int(float(rss_val.split()[0])) > 250 else "#334155"
+            rss_text = "--" if rss_val is None else str(rss_val)
+            badge_bg = _get_rss_badge_color(rss_val)
 
             ctk.CTkLabel(p_row, text=p.get("pid", "--"), font=ctk.CTkFont(family="Consolas", size=11), text_color="#94a3b8", width=60, anchor="w").pack(side="left", padx=6)
             ctk.CTkLabel(p_row, text=p.get("user", "--"), font=ctk.CTkFont(size=11), text_color="#cbd5e1", width=70, anchor="w").pack(side="left")
 
             rss_badge = ctk.CTkLabel(
                 p_row,
-                text=rss_val,
+                text=rss_text,
                 font=ctk.CTkFont(family="Consolas", size=11, weight="bold"),
                 fg_color=badge_bg,
                 text_color="#ffffff",
