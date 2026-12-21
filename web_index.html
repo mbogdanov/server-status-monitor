@@ -60,7 +60,7 @@
               <i data-lucide="monitor" class="w-3.5 h-3.5"></i> VNC Rescue
             </button>
             <button onclick="testAlert()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
-              <i data-lucide="bell" class="w-3.5 h-3.5"></i> Test
+              <i data-lucide="bell" class="w-3.5 h-3.5"></i> Test Alerts
             </button>
           </div>
         </div>
@@ -268,7 +268,7 @@
         </p>
 
         <!-- Emergency Auto-Shutdown Switch -->
-        <div class="flex items-center justify-between p-4 bg-slate-900/90 border border-red-900/50 rounded-xl">
+        <div class="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-900/90 border border-red-900/50 rounded-xl">
           <div class="flex items-center gap-3">
             <span class="text-2xl text-red-400">⚡</span>
             <div>
@@ -276,10 +276,15 @@
               <div class="text-xs text-slate-400">After emailing forensic snapshots, triggers immediate poweroff to safeguard system integrity</div>
             </div>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" id="toggle-auto-shutdown" class="sr-only peer">
-            <div class="w-14 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-red-600"></div>
-          </label>
+          <div class="flex items-center gap-3">
+            <span id="badge-alert-unsaved" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-semibold">
+              Unsaved changes
+            </span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="toggle-auto-shutdown" class="sr-only peer">
+              <div class="w-14 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-red-600"></div>
+            </label>
+          </div>
         </div>
 
         <!-- Notification Credentials Grid -->
@@ -322,7 +327,7 @@
 
         <!-- Buttons Bar -->
         <div class="flex flex-wrap items-center gap-3 pt-1">
-          <button onclick="saveAlertConfig()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition active:scale-95">
+          <button id="btn-save-alert-config" onclick="saveAlertConfig()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition active:scale-95">
             <i data-lucide="save" class="w-4 h-4"></i> Save Alert Configuration
           </button>
           <button onclick="testAlertEndpoint('email')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow transition active:scale-95">
@@ -682,9 +687,6 @@
             <span id="users-stat-apps" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
               📦 20 Apps Deployed
             </span>
-            <button onclick="assignAllAppsToEveryone()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg transition active:scale-95">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Assign All Apps to Everyone
-            </button>
           </div>
         </div>
 
@@ -824,11 +826,11 @@
   </div>
 
   <!-- Reboot Confirmation Modal -->
-  <div id="modal-reboot" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-cardBg border border-red-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+  <div id="modal-reboot" role="dialog" aria-modal="true" aria-labelledby="modal-reboot-title" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-[#11192a] border border-red-900/80 rounded-xl max-w-lg w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center gap-3 text-red-400">
         <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-        <h2 class="text-base font-bold text-white">Confirm Server Reboot (Linux VPS)</h2>
+        <h2 id="modal-reboot-title" class="text-base font-bold text-white">Confirm Server Reboot (Linux VPS)</h2>
       </div>
       <p class="text-xs text-slate-300">
         You are about to reboot the primary server <code class="bg-subCard px-1.5 py-0.5 rounded text-sky-400">192.0.2.10</code>.
@@ -839,14 +841,41 @@
         <div class="text-amber-400">⚠️ All active SSH sessions and connections will be disconnected.</div>
       </div>
       <div class="flex items-center justify-end gap-3 pt-2">
-        <button onclick="closeRebootModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">
+        <button id="btn-reboot-cancel" onclick="closeRebootModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-[#11192a] transition">
           Cancel
         </button>
-        <button onclick="confirmExecuteReboot()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg">
+        <button onclick="confirmExecuteReboot()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg outline-none focus:ring-2 focus:ring-red-400/80 focus:ring-offset-2 focus:ring-offset-[#11192a] transition">
           Yes, Reboot Server
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- Shared Async Confirmation & Input Modal -->
+  <div id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div id="confirm-modal-card" class="w-full max-w-md rounded-xl bg-[#11192a] border border-slate-700/80 shadow-2xl p-6 space-y-4">
+      <div class="space-y-2">
+        <h3 id="confirm-modal-title" class="text-base font-bold text-white"></h3>
+        <p id="confirm-modal-message" class="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line"></p>
+      </div>
+      <div id="confirm-modal-input-wrap" class="hidden space-y-1.5">
+        <label id="confirm-modal-input-label" for="confirm-modal-input" class="block text-xs font-semibold text-slate-200"></label>
+        <input id="confirm-modal-input" type="text" class="w-full rounded-lg bg-[#162033] border border-slate-700 text-slate-100 placeholder-slate-400 text-xs px-3 py-2 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500">
+      </div>
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button id="confirm-modal-cancel" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-[#11192a] transition">
+          Cancel
+        </button>
+        <button id="confirm-modal-ok" type="button" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-sm outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-[#11192a] transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stacked Toast Notifications Queue -->
+  <div id="app-toast-stack" aria-live="polite" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-3 w-full max-w-sm pointer-events-none"></div>
+
   <!-- TigerVNC Emergency Console Modal -->
   <div id="modal-vnc" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-cardBg border border-amber-600/60 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5">
@@ -1063,22 +1092,273 @@
       }, 2000);
     }
 
-    function showToast(msg, type = 'info') {
-      let toast = document.getElementById('app-floating-toast');
-      if (!toast) {
-        toast = document.createElement('div');
-        toast.id = 'app-floating-toast';
-        document.body.appendChild(toast);
+    // ==========================================
+    // STACKED TOAST QUEUE & ASYNC CONFIRM MODAL
+    // ==========================================
+    const MAX_VISIBLE_TOASTS = 4;
+    const activeToasts = [];
+
+    function createToastIconSvg(type) {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      const colorClass = type === 'success'
+        ? 'text-emerald-400'
+        : type === 'error'
+          ? 'text-red-400'
+          : type === 'warning'
+            ? 'text-amber-400'
+            : 'text-sky-400';
+      svg.setAttribute('class', `w-4 h-4 shrink-0 ${colorClass}`);
+
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      if (type === 'success') {
+        path.setAttribute('d', 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z');
+      } else if (type === 'error') {
+        path.setAttribute('d', 'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z');
+      } else if (type === 'warning') {
+        path.setAttribute('d', 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z');
+      } else {
+        path.setAttribute('d', 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9');
       }
-      const bgClass = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-800 text-white border border-slate-700';
-      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-300 opacity-100 translate-y-0 ${bgClass}`;
-      toast.textContent = '';
-      const span = document.createElement('span');
-      span.textContent = String(msg ?? '');
-      toast.appendChild(span);
-      setTimeout(() => {
-        toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-300 opacity-0 translate-y-2 pointer-events-none';
-      }, 4000);
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function createCloseIconSvg() {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'w-4 h-4');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      path.setAttribute('d', 'M6 18L18 6M6 6l12 12');
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function showToast(msg, type = 'info', duration = 4500) {
+      let stack = document.getElementById('app-toast-stack');
+      if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'app-toast-stack';
+        stack.setAttribute('aria-live', 'polite');
+        stack.className = 'fixed bottom-5 right-5 z-[60] flex flex-col gap-3 w-full max-w-sm pointer-events-none';
+        document.body.appendChild(stack);
+      }
+
+      const styleMap = {
+        success: {
+          box: 'bg-emerald-950/95 border border-emerald-600/70 text-emerald-200',
+          closeBtn: 'text-emerald-300/70 hover:text-emerald-100'
+        },
+        error: {
+          box: 'bg-red-950/95 border border-red-600/70 text-red-200',
+          closeBtn: 'text-red-300/70 hover:text-red-100'
+        },
+        warning: {
+          box: 'bg-amber-950/95 border border-amber-600/70 text-amber-200',
+          closeBtn: 'text-amber-300/70 hover:text-amber-100'
+        },
+        info: {
+          box: 'bg-slate-900/95 border border-slate-700 text-slate-200',
+          closeBtn: 'text-slate-400 hover:text-slate-100'
+        }
+      };
+      const palette = styleMap[type] || styleMap.info;
+
+      const toastEl = document.createElement('div');
+      toastEl.setAttribute('role', 'status');
+      toastEl.dataset.toastType = type;
+      toastEl.className = `pointer-events-auto flex items-start justify-between gap-3 px-4 py-3 rounded-lg shadow-xl transition-all duration-200 opacity-0 translate-y-2 ${palette.box}`;
+
+      const content = document.createElement('div');
+      content.className = 'flex items-start gap-2.5 text-xs font-medium leading-relaxed min-w-0';
+      const iconSvg = createToastIconSvg(type);
+      iconSvg.classList.add('mt-0.5');
+      const textSpan = document.createElement('span');
+      textSpan.className = 'whitespace-pre-line break-words';
+      textSpan.textContent = String(msg ?? '');
+      content.appendChild(iconSvg);
+      content.appendChild(textSpan);
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('aria-label', 'Close notification');
+      closeBtn.className = `p-0.5 rounded transition shrink-0 ${palette.closeBtn}`;
+      closeBtn.appendChild(createCloseIconSvg());
+
+      toastEl.appendChild(content);
+      toastEl.appendChild(closeBtn);
+
+      let removed = false;
+      const entry = { el: toastEl, timerId: null, dismiss: null };
+
+      const dismiss = (immediate = false) => {
+        if (removed) return;
+        removed = true;
+        if (entry.timerId !== null) {
+          clearTimeout(entry.timerId);
+          entry.timerId = null;
+        }
+        const idx = activeToasts.indexOf(entry);
+        if (idx !== -1) activeToasts.splice(idx, 1);
+        if (immediate) {
+          toastEl.remove();
+        } else {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toastEl.remove(), 200);
+        }
+      };
+      entry.dismiss = dismiss;
+      closeBtn.addEventListener('click', () => dismiss(false));
+
+      while (activeToasts.length >= MAX_VISIBLE_TOASTS) {
+        const oldest = activeToasts[0];
+        if (oldest) oldest.dismiss(true);
+        else break;
+      }
+
+      activeToasts.push(entry);
+      stack.appendChild(toastEl);
+
+      requestAnimationFrame(() => {
+        if (!removed) {
+          toastEl.classList.remove('opacity-0', 'translate-y-2');
+          toastEl.classList.add('opacity-100', 'translate-y-0');
+        }
+      });
+
+      if (duration > 0) {
+        entry.timerId = setTimeout(() => dismiss(false), duration);
+      }
+
+      return { dismiss };
+    }
+
+    let activeConfirmResolver = null;
+    let activeConfirmCleanup = null;
+
+    function openSharedModal(options = {}) {
+      if (activeConfirmCleanup) {
+        const prevCleanup = activeConfirmCleanup;
+        const prevResolve = activeConfirmResolver;
+        activeConfirmCleanup = null;
+        activeConfirmResolver = null;
+        prevCleanup();
+        if (prevResolve) prevResolve(options._isPrompt ? null : false);
+      }
+
+      const overlay = document.getElementById('modal-confirm');
+      const card = document.getElementById('confirm-modal-card');
+      const titleEl = document.getElementById('confirm-modal-title');
+      const msgEl = document.getElementById('confirm-modal-message');
+      const inputWrap = document.getElementById('confirm-modal-input-wrap');
+      const inputLabel = document.getElementById('confirm-modal-input-label');
+      const inputEl = document.getElementById('confirm-modal-input');
+      const cancelBtn = document.getElementById('confirm-modal-cancel');
+      const okBtn = document.getElementById('confirm-modal-ok');
+
+      const previouslyFocused = document.activeElement;
+      const isPrompt = Boolean(options.input);
+      const variant = options.variant || 'primary';
+
+      titleEl.textContent = String(options.title || 'Confirm Action');
+      msgEl.textContent = String(options.message || '');
+      cancelBtn.textContent = String(options.cancelLabel || 'Cancel');
+      okBtn.textContent = String(options.confirmLabel || 'Confirm');
+
+      if (variant === 'danger') {
+        card.className = 'w-full max-w-md rounded-xl bg-[#11192a] border border-red-800/70 shadow-2xl p-6 space-y-4';
+        okBtn.className = 'px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow-sm outline-none focus:ring-2 focus:ring-red-400/80 focus:ring-offset-2 focus:ring-offset-[#11192a] transition';
+      } else if (variant === 'warning') {
+        card.className = 'w-full max-w-md rounded-xl bg-[#11192a] border border-amber-700/70 shadow-2xl p-6 space-y-4';
+        okBtn.className = 'px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold shadow-sm outline-none focus:ring-2 focus:ring-amber-400/80 focus:ring-offset-2 focus:ring-offset-[#11192a] transition';
+      } else {
+        card.className = 'w-full max-w-md rounded-xl bg-[#11192a] border border-slate-700/80 shadow-2xl p-6 space-y-4';
+        okBtn.className = 'px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-sm outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-[#11192a] transition';
+      }
+
+      if (isPrompt) {
+        inputWrap.classList.remove('hidden');
+        inputLabel.textContent = String(options.input.label || 'Details');
+        inputEl.placeholder = String(options.input.placeholder || '');
+        inputEl.value = String(options.input.defaultValue ?? '');
+      } else {
+        inputWrap.classList.add('hidden');
+        inputEl.value = '';
+      }
+
+      overlay.classList.remove('hidden');
+
+      return new Promise((resolve) => {
+        const cleanup = () => {
+          overlay.classList.add('hidden');
+          cancelBtn.removeEventListener('click', onCancel);
+          okBtn.removeEventListener('click', onOk);
+          overlay.removeEventListener('click', onBackdropClick);
+          document.removeEventListener('keydown', onKeyDown);
+          inputEl.removeEventListener('keydown', onInputKeyDown);
+          activeConfirmCleanup = null;
+          activeConfirmResolver = null;
+          if (previouslyFocused && typeof previouslyFocused.focus === 'function' && document.contains(previouslyFocused)) {
+            previouslyFocused.focus();
+          }
+        };
+
+        const finish = (result) => {
+          cleanup();
+          resolve(result);
+        };
+
+        const onCancel = () => finish(isPrompt ? null : false);
+        const onOk = () => finish(isPrompt ? inputEl.value : true);
+        const onBackdropClick = (e) => {
+          if (e.target === overlay) onCancel();
+        };
+        const onKeyDown = (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            onCancel();
+          }
+        };
+        const onInputKeyDown = (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            onOk();
+          }
+        };
+
+        activeConfirmResolver = resolve;
+        activeConfirmCleanup = cleanup;
+
+        cancelBtn.addEventListener('click', onCancel);
+        okBtn.addEventListener('click', onOk);
+        overlay.addEventListener('click', onBackdropClick);
+        document.addEventListener('keydown', onKeyDown);
+        inputEl.addEventListener('keydown', onInputKeyDown);
+
+        // Focus the safe Cancel button initially to prevent accidental confirmation
+        requestAnimationFrame(() => cancelBtn.focus());
+      });
+    }
+
+    function showConfirmModal(options) {
+      return openSharedModal({ ...options, input: null });
+    }
+
+    function showPromptModal(options) {
+      return openSharedModal({ ...options, input: options.input || { label: 'Reason', defaultValue: '' } });
     }
 
     let serverWasDown = false;
@@ -1724,60 +2004,226 @@
     }
 
     async function banIp(ip) {
-      if (!confirm(`Ban IP ${ip} on Fail2Ban firewall?`)) return;
-      await fetch('/api/ban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
-      fetchThreatStats();
+      const ok = await showConfirmModal({
+        title: 'Ban IP Address?',
+        message: `Ban ${ip} on the Fail2Ban firewall? This immediately blocks all incoming traffic from this address.`,
+        confirmLabel: 'Ban IP',
+        variant: 'danger'
+      });
+      if (!ok) return;
+      try {
+        const res = await fetch('/api/ban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast(`IP ${ip} banned on Fail2Ban firewall`, 'success');
+        fetchThreatStats();
+      } catch (err) {
+        showToast(`Failed to ban IP ${ip}: ${err.message}`, 'error');
+      }
     }
 
     async function unbanIp(ip) {
-      if (!confirm(`Unban IP ${ip}?`)) return;
-      await fetch('/api/unban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
-      fetchThreatStats();
+      const ok = await showConfirmModal({
+        title: 'Unban IP Address?',
+        message: `Remove ${ip} from the Fail2Ban firewall ban list?`,
+        confirmLabel: 'Unban IP',
+        variant: 'primary'
+      });
+      if (!ok) return;
+      try {
+        const res = await fetch('/api/unban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast(`IP ${ip} unbanned from Fail2Ban`, 'success');
+        fetchThreatStats();
+      } catch (err) {
+        showToast(`Failed to unban IP ${ip}: ${err.message}`, 'error');
+      }
     }
 
     async function autoBanOffenders() {
-      if (!confirm("Auto-ban all attacking IPs with >= 50 attempts?")) return;
-      const res = await fetch('/api/auto-ban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({threshold: 50}) });
-      const data = await res.json();
-      alert(`Auto-ban complete! Banned ${data.count || 0} IPs.`);
-      fetchThreatStats();
+      const ok = await showConfirmModal({
+        title: 'Auto-Ban Repeat Offenders?',
+        message: 'Ban all attacking IP addresses with 50 or more failed attempts on the Fail2Ban firewall?',
+        confirmLabel: 'Auto-Ban Offenders',
+        variant: 'danger'
+      });
+      if (!ok) return;
+      try {
+        const res = await fetch('/api/auto-ban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({threshold: 50}) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        showToast(`Auto-ban complete: banned ${data.count || 0} attacking IPs`, 'success');
+        fetchThreatStats();
+      } catch (err) {
+        showToast(`Auto-ban failed: ${err.message}`, 'error');
+      }
     }
 
     // Reboot controls
+    function onRebootModalKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeRebootModal();
+      }
+    }
+
     function promptReboot() {
-      document.getElementById('modal-reboot').classList.remove('hidden');
+      const modal = document.getElementById('modal-reboot');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      document.addEventListener('keydown', onRebootModalKeyDown);
+      const cancelBtn = document.getElementById('btn-reboot-cancel');
+      if (cancelBtn) requestAnimationFrame(() => cancelBtn.focus());
     }
     function closeRebootModal() {
-      document.getElementById('modal-reboot').classList.add('hidden');
+      const modal = document.getElementById('modal-reboot');
+      if (modal) modal.classList.add('hidden');
+      document.removeEventListener('keydown', onRebootModalKeyDown);
     }
     async function confirmExecuteReboot() {
       closeRebootModal();
-      alert("Reboot signal dispatched to VPS! The server will restart now.");
-      await fetch('/api/action', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({action: 'reboot'}) });
+      const rebootPromise = fetch('/api/action', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({action: 'reboot'})
+      });
+      showToast('Reboot signal dispatched to Linux VPS (192.0.2.10). Server is restarting...', 'warning', 6000);
+      try {
+        const res = await rebootPromise;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } catch (err) {
+        showToast(`Error dispatching reboot signal: ${err.message}`, 'error');
+      }
+    }
+
+    const SERVICE_ACTION_META = {
+      restart_web: {
+        title: 'Restart Web Stack?',
+        label: 'Restart Caddy & PHP 8.3-FPM',
+        message: 'Restart the Caddy HTTP/3 web server and PHP 8.3-FPM daemons on Linux VPS? Active web requests may briefly pause.',
+        confirmLabel: 'Restart Web Stack'
+      },
+      restart_db: {
+        title: 'Restart MariaDB Database?',
+        label: 'Restart MariaDB 10.11',
+        message: 'Flush InnoDB buffers and restart the MariaDB database server on Linux VPS? Database-backed apps will briefly pause.',
+        confirmLabel: 'Restart MariaDB'
+      },
+      reboot: {
+        title: 'Reboot Linux VPS?',
+        label: 'Reboot Linux VPS',
+        message: 'Reboot the Linux VPS server immediately?',
+        confirmLabel: 'Reboot Server'
+      }
+    };
+
+    function formatActionLabel(action) {
+      if (SERVICE_ACTION_META[action]) return SERVICE_ACTION_META[action].label;
+      return String(action || 'Service Action')
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, c => c.toUpperCase());
     }
 
     async function triggerServiceAction(action) {
-      if (!confirm(`Execute ${action} on Linux VPS?`)) return;
-      const res = await fetch('/api/action', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({action}) });
-      const data = await res.json();
-      alert(data.message || "Action executed");
-      fetchEndpointsHealth();
+      const meta = SERVICE_ACTION_META[action] || {
+        title: `${formatActionLabel(action)}?`,
+        label: formatActionLabel(action),
+        message: `Execute "${formatActionLabel(action)}" on Linux VPS?`,
+        confirmLabel: formatActionLabel(action)
+      };
+      const ok = await showConfirmModal({
+        title: meta.title,
+        message: meta.message,
+        confirmLabel: meta.confirmLabel,
+        variant: 'warning'
+      });
+      if (!ok) return;
+      const pendingToast = showToast(`Running ${meta.label} on Linux VPS...`, 'info', 10000);
+      try {
+        const res = await fetch('/api/action', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({action}) });
+        const data = await res.json();
+        pendingToast.dismiss();
+        if (!res.ok || data.success === false) {
+          showToast(data.error || data.message || `${meta.label} failed`, 'error');
+        } else {
+          showToast(data.message || `${meta.label} completed successfully`, 'success');
+        }
+        fetchEndpointsHealth();
+      } catch (err) {
+        pendingToast.dismiss();
+        showToast(`Error executing ${meta.label}: ${err.message}`, 'error');
+      }
     }
 
     // Alert & Safeguards Logic
-    async function fetchAlertConfig() {
+    let savedAlertConfigState = {
+      autoShutdown: false,
+      email: ''
+    };
+    let alertConfigInitialized = false;
+    let alertConfigDirty = false;
+
+    function updateAlertConfigDirtyState() {
+      const autoSdToggle = document.getElementById('toggle-auto-shutdown');
+      const emailInput = document.getElementById('input-alert-email');
+      const gotifyInput = document.getElementById('input-gotify-token');
+      const smtpInput = document.getElementById('input-smtp-pass');
+      const unsavedBadge = document.getElementById('badge-alert-unsaved');
+      const saveBtn = document.getElementById('btn-save-alert-config');
+
+      const isDirty = Boolean(
+        (autoSdToggle && autoSdToggle.checked !== savedAlertConfigState.autoShutdown) ||
+        (emailInput && emailInput.value.trim() !== savedAlertConfigState.email) ||
+        (gotifyInput && gotifyInput.value.trim().length > 0) ||
+        (smtpInput && smtpInput.value.trim().length > 0)
+      );
+
+      alertConfigDirty = isDirty;
+
+      if (unsavedBadge) {
+        unsavedBadge.classList.toggle('hidden', !isDirty);
+      }
+      if (saveBtn) {
+        saveBtn.classList.toggle('ring-2', isDirty);
+        saveBtn.classList.toggle('ring-emerald-300/80', isDirty);
+        saveBtn.classList.toggle('ring-offset-2', isDirty);
+        saveBtn.classList.toggle('ring-offset-[#1e293b]', isDirty);
+        saveBtn.classList.toggle('animate-pulse', isDirty);
+      }
+    }
+
+    function bindAlertConfigDirtyListeners() {
+      const autoSdToggle = document.getElementById('toggle-auto-shutdown');
+      const emailInput = document.getElementById('input-alert-email');
+      const gotifyInput = document.getElementById('input-gotify-token');
+      const smtpInput = document.getElementById('input-smtp-pass');
+
+      if (autoSdToggle) autoSdToggle.addEventListener('change', updateAlertConfigDirtyState);
+      if (emailInput) emailInput.addEventListener('input', updateAlertConfigDirtyState);
+      if (gotifyInput) gotifyInput.addEventListener('input', updateAlertConfigDirtyState);
+      if (smtpInput) smtpInput.addEventListener('input', updateAlertConfigDirtyState);
+    }
+
+    async function fetchAlertConfig(forceReset = false) {
       try {
         const res = await fetch('/api/alert-config');
         if (!res.ok) return;
         const d = await res.json();
         const cfg = d.config || {};
-        
-        const autoSdToggle = document.getElementById('toggle-auto-shutdown');
-        if (autoSdToggle) autoSdToggle.checked = !!cfg.auto_shutdown_on_critical;
+        const serverAutoSd = Boolean(cfg.auto_shutdown_on_critical);
+        const serverEmail = (cfg.alert_email || 'admin@example.com').trim();
 
+        const autoSdToggle = document.getElementById('toggle-auto-shutdown');
         const emailInput = document.getElementById('input-alert-email');
-        if (emailInput && (!emailInput.value || emailInput.value === 'admin@example.com')) {
-          emailInput.value = cfg.alert_email || 'admin@example.com';
+
+        if (forceReset || !alertConfigInitialized || !alertConfigDirty) {
+          if (autoSdToggle) autoSdToggle.checked = serverAutoSd;
+          if (emailInput) emailInput.value = serverEmail;
+          savedAlertConfigState = {
+            autoShutdown: serverAutoSd,
+            email: serverEmail
+          };
+          alertConfigInitialized = true;
+          updateAlertConfigDirtyState();
         }
 
         const gotifyBadge = document.getElementById('badge-gotify-status');
@@ -1833,37 +2279,153 @@
         });
         const d = await res.json();
         if (d.success) {
-          alert(`✓ Alert Configuration Saved!\n\n• Auto-Shutdown on Critical: ${autoSd ? 'ENABLED' : 'DISABLED'}\n• Alert Email: ${email}\n• Gotify Push: ENABLED (https://gotify.example.com)\n• App Password: ${pass ? 'Updated' : 'Preserved'}`);
-          fetchAlertConfig();
           const tField = document.getElementById('input-gotify-token');
           if (tField) tField.value = '';
           const pField = document.getElementById('input-smtp-pass');
           if (pField) pField.value = '';
+          savedAlertConfigState = {
+            autoShutdown: autoSd,
+            email: email
+          };
+          alertConfigInitialized = true;
+          updateAlertConfigDirtyState();
+          showToast(
+            `Alert configuration saved (Auto-shutdown: ${autoSd ? 'ENABLED' : 'DISABLED'} • Email: ${email || 'default'})`,
+            'success'
+          );
+          fetchAlertConfig(true);
         } else {
-          alert("Failed to save configuration: " + (d.error || "Unknown error"));
+          showToast(`Failed to save configuration: ${d.error || 'Unknown error'}`, 'error');
         }
       } catch (err) {
-        alert("Error saving alert configuration: " + err.message);
+        showToast(`Error saving alert configuration: ${err.message}`, 'error');
       }
     }
 
+    function formatTestAlertDeliveries(results, emailAddress) {
+      const entries = results && typeof results === 'object' ? Object.entries(results) : [];
+      if (entries.length === 0) return [];
+      const targetEmail = emailAddress || 'configured recipient';
+
+      return entries.map(([channel, rawVal]) => {
+        const key = String(channel).toLowerCase();
+        let ok = false;
+        let detail = '';
+
+        if (typeof rawVal === 'boolean') {
+          ok = rawVal;
+        } else if (typeof rawVal === 'string') {
+          ok = !/(fail|error|false|denied|unconfigured|missing)/i.test(rawVal);
+          detail = rawVal;
+        } else if (rawVal && typeof rawVal === 'object') {
+          ok = Boolean(
+            rawVal.success ??
+            rawVal.ok ??
+            rawVal.sent ??
+            rawVal.delivered ??
+            (typeof rawVal.status === 'string' && /(ok|sent|delivered|success)/i.test(rawVal.status))
+          );
+          detail = rawVal.message || rawVal.error || rawVal.detail || '';
+        }
+
+        if (key === 'email') {
+          return {
+            ok,
+            type: ok ? 'success' : 'error',
+            message: ok
+              ? `Email delivered to ${targetEmail}`
+              : `Email delivery failed${detail ? `: ${detail}` : ''}`
+          };
+        }
+        if (key === 'gotify') {
+          return {
+            ok,
+            type: ok ? 'info' : 'error',
+            message: ok
+              ? 'Gotify push delivered (gotify.example.com)'
+              : `Gotify push failed${detail ? `: ${detail}` : ''}`
+          };
+        }
+        if (key === 'sms') {
+          return {
+            ok,
+            type: ok ? 'success' : 'error',
+            message: ok
+              ? 'SMS alert delivered'
+              : `SMS delivery failed${detail ? `: ${detail}` : ''}`
+          };
+        }
+
+        const label = formatActionLabel(key);
+        return {
+          ok,
+          type: ok ? 'success' : 'error',
+          message: ok
+            ? `${label} delivered${detail ? ` (${detail})` : ''}`
+            : `${label} failed${detail ? `: ${detail}` : ''}`
+        };
+      });
+    }
+
     async function testAlertEndpoint(type) {
-      const typeLabels = { email: "Email", gotify: "Gotify Push", sms: "Gotify Push / SMS", all: "Email & Gotify Push" };
-      alert(`Dispatching test ${typeLabels[type] || type} alert from Linux VPS...`);
+      const email = (document.getElementById('input-alert-email')?.value || '').trim() || savedAlertConfigState.email || 'admin@example.com';
+      const modalCopy = {
+        email: {
+          title: 'Send Live Test Email?',
+          message: `This will dispatch a live test email to ${email} right now.`,
+          confirmLabel: 'Send Test Email'
+        },
+        gotify: {
+          title: 'Send Live Gotify Push?',
+          message: 'This will dispatch a live test push notification to Gotify (gotify.example.com) right now.',
+          confirmLabel: 'Send Test Push'
+        },
+        sms: {
+          title: 'Send Live Test SMS / Push?',
+          message: 'This will dispatch a live test SMS / Gotify push notification right now.',
+          confirmLabel: 'Send Test Alert'
+        },
+        all: {
+          title: 'Send Live Test Alerts?',
+          message: `This will dispatch live test notifications to Email (${email}) and Gotify Push right now.`,
+          confirmLabel: 'Send Test Alerts'
+        }
+      };
+      const copy = modalCopy[type] || modalCopy.all;
+
+      const confirmed = await showConfirmModal({
+        title: copy.title,
+        message: copy.message,
+        confirmLabel: copy.confirmLabel,
+        variant: 'primary'
+      });
+      if (!confirmed) return;
+
+      const typeLabels = { email: 'Email', gotify: 'Gotify Push', sms: 'Gotify Push / SMS', all: 'Email & Gotify Push' };
+      const reqPromise = fetch('/api/test-alert', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({type})
+      });
+      const pendingToast = showToast(`Dispatching test ${typeLabels[type] || type} alert...`, 'info', 10000);
+
       try {
-        const res = await fetch('/api/test-alert', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({type})
-        });
+        const res = await reqPromise;
         const d = await res.json();
+        pendingToast.dismiss();
         if (d.success) {
-          alert(`✓ Test alert dispatched successfully!\n\nResults:\n${JSON.stringify(d.results, null, 2)}`);
+          const deliveries = formatTestAlertDeliveries(d.results, email);
+          if (deliveries.length > 0) {
+            deliveries.forEach(item => showToast(item.message, item.type));
+          } else {
+            showToast(`Test ${typeLabels[type] || type} alert dispatched successfully`, 'success');
+          }
         } else {
-          alert(`Test alert dispatch failed: ${d.error || JSON.stringify(d)}`);
+          showToast(`Test alert dispatch failed: ${d.error || 'Unknown error'}`, 'error');
         }
       } catch (err) {
-        alert("Error sending test alert: " + err.message);
+        pendingToast.dismiss();
+        showToast(`Error sending test alert: ${err.message}`, 'error');
       }
     }
 
@@ -2251,11 +2813,16 @@
       } else if (targetZone === 'available' && sourceZone === 'assigned') {
         // Dragged into available zone: REVOKE
         if (appId === 'webapp') {
-          alert('WebApp is the default application and cannot be removed.');
+          showToast('WebApp is the default application and cannot be removed.', 'warning');
           return;
         }
         await revokeAppFromUser(userId, appId);
       }
+    }
+
+    function getUserDisplayName(userId) {
+      const user = allRegisteredUsers.find(u => u.id === userId);
+      return user && user.gamertag ? user.gamertag : `User #${userId}`;
     }
 
     // Permission API calls
@@ -2268,12 +2835,13 @@
         });
         const d = await res.json();
         if (d.success) {
+          showToast(`Granted ${appId} to ${getUserDisplayName(userId)}`, 'success');
           await fetchRegisteredUsersAndApps();
         } else {
-          alert('Failed to grant app: ' + (d.error || JSON.stringify(d)));
+          showToast(`Failed to grant app: ${d.error || 'Unknown error'}`, 'error');
         }
       } catch (err) {
-        alert('Error granting app: ' + err.message);
+        showToast(`Error granting app: ${err.message}`, 'error');
       }
     }
 
@@ -2286,16 +2854,27 @@
         });
         const d = await res.json();
         if (d.success) {
+          showToast(`Revoked ${appId} from ${getUserDisplayName(userId)}`, 'info');
           await fetchRegisteredUsersAndApps();
         } else {
-          alert('Failed to revoke app: ' + (d.error || JSON.stringify(d)));
+          showToast(`Failed to revoke app: ${d.error || 'Unknown error'}`, 'error');
         }
       } catch (err) {
-        alert('Error revoking app: ' + err.message);
+        showToast(`Error revoking app: ${err.message}`, 'error');
       }
     }
 
     async function assignAllAppsToUser(userId) {
+      const username = getUserDisplayName(userId);
+      const totalApps = allAvailableApps.length || 20;
+      const ok = await showConfirmModal({
+        title: 'Assign All Applications?',
+        message: `Grant ${username} access to all ${totalApps} deployed applications?`,
+        confirmLabel: `Assign All (${totalApps})`,
+        variant: 'primary'
+      });
+      if (!ok) return;
+
       try {
         const res = await fetch('/api/update-user-permissions', {
           method: 'POST',
@@ -2304,16 +2883,26 @@
         });
         const d = await res.json();
         if (d.success) {
+          showToast(`Assigned all ${totalApps} applications to ${username}`, 'success');
           await fetchRegisteredUsersAndApps();
         } else {
-          alert('Failed to assign all apps: ' + (d.error || JSON.stringify(d)));
+          showToast(`Failed to assign all apps: ${d.error || 'Unknown error'}`, 'error');
         }
       } catch (err) {
-        alert('Error assigning all apps: ' + err.message);
+        showToast(`Error assigning all apps: ${err.message}`, 'error');
       }
     }
 
     async function resetUserToDefault(userId) {
+      const username = getUserDisplayName(userId);
+      const ok = await showConfirmModal({
+        title: 'Reset User Permissions?',
+        message: `Revoke all custom application permissions for ${username} and reset access to WebApp default only?`,
+        confirmLabel: 'Reset Default',
+        variant: 'danger'
+      });
+      if (!ok) return;
+
       try {
         const res = await fetch('/api/update-user-permissions', {
           method: 'POST',
@@ -2322,17 +2911,27 @@
         });
         const d = await res.json();
         if (d.success) {
+          showToast(`Reset ${username} to default WebApp permissions`, 'success');
           await fetchRegisteredUsersAndApps();
         } else {
-          alert('Failed to reset user to default: ' + (d.error || JSON.stringify(d)));
+          showToast(`Failed to reset user to default: ${d.error || 'Unknown error'}`, 'error');
         }
       } catch (err) {
-        alert('Error resetting user: ' + err.message);
+        showToast(`Error resetting user: ${err.message}`, 'error');
       }
     }
 
     async function assignAllAppsToEveryone() {
-      if (!confirm('Are you sure you want to assign ALL 20 applications to ALL registered users?')) return;
+      const totalApps = allAvailableApps.length || 20;
+      const userCount = allRegisteredUsers.length;
+      const ok = await showConfirmModal({
+        title: 'Assign All Apps to Everyone?',
+        message: `Grant all ${totalApps} deployed applications to ${userCount > 0 ? `all ${userCount} registered users` : 'all registered users'}?`,
+        confirmLabel: 'Assign All to Everyone',
+        variant: 'warning'
+      });
+      if (!ok) return;
+
       try {
         const res = await fetch('/api/update-user-permissions', {
           method: 'POST',
@@ -2341,24 +2940,41 @@
         });
         const d = await res.json();
         if (d.success) {
-          alert('✓ Successfully assigned all 20 applications to everyone!');
+          showToast(`Assigned all ${totalApps} applications to everyone`, 'success');
           await fetchRegisteredUsersAndApps();
         } else {
-          alert('Failed to assign all apps to everyone: ' + (d.error || JSON.stringify(d)));
+          showToast(`Failed to assign all apps to everyone: ${d.error || 'Unknown error'}`, 'error');
         }
       } catch (err) {
-        alert('Error assigning all apps to everyone: ' + err.message);
+        showToast(`Error assigning all apps to everyone: ${err.message}`, 'error');
       }
     }
 
     async function toggleUserBan(userId, isCurrentlyBanned, username) {
-      let action = isCurrentlyBanned ? 'unban' : 'ban';
+      const action = isCurrentlyBanned ? 'unban' : 'ban';
       let reason = '';
       if (!isCurrentlyBanned) {
-        reason = prompt(`Enter reason for banning ${username}:`, 'Suspended by administrator');
-        if (reason === null) return; // User cancelled
+        const entered = await showPromptModal({
+          title: `Ban ${username}?`,
+          message: `Suspend ${username}'s account and block access across all protected applications.`,
+          confirmLabel: 'Ban User',
+          variant: 'danger',
+          input: {
+            label: 'Ban Reason',
+            placeholder: 'Enter reason for suspension...',
+            defaultValue: 'Suspended by administrator'
+          }
+        });
+        if (entered === null) return;
+        reason = entered;
       } else {
-        if (!confirm(`Are you sure you want to unban ${username}?`)) return;
+        const ok = await showConfirmModal({
+          title: `Unban ${username}?`,
+          message: `Restore account access for ${username}?`,
+          confirmLabel: 'Unban User',
+          variant: 'primary'
+        });
+        if (!ok) return;
       }
 
       try {
@@ -2369,12 +2985,13 @@
         });
         const d = await res.json();
         if (d.success) {
+          showToast(isCurrentlyBanned ? `Restored access for ${username}` : `Banned user ${username}`, 'success');
           await fetchRegisteredUsersAndApps();
         } else {
-          alert('Failed to update ban status: ' + (d.error || JSON.stringify(d)));
+          showToast(`Failed to update ban status: ${d.error || 'Unknown error'}`, 'error');
         }
       } catch (err) {
-        alert('Error updating user status: ' + err.message);
+        showToast(`Error updating user status: ${err.message}`, 'error');
       }
     }
 
@@ -2389,7 +3006,13 @@
     }
 
     async function sendRegistrationsSummaryEmail() {
-      if (!confirm("Email current WebApp registrations roster to admin@example.com?")) return;
+      const ok = await showConfirmModal({
+        title: 'Email Registrations Roster?',
+        message: 'Send the current WebApp registrations summary to admin@example.com?',
+        confirmLabel: 'Send Summary Email',
+        variant: 'primary'
+      });
+      if (!ok) return;
       try {
         const res = await fetch('/api/send-registrations-summary', {
           method: 'POST',
@@ -2398,12 +3021,12 @@
         });
         const d = await res.json();
         if (d.success) {
-          alert(`✓ Summary of ${d.count || 0} registered players emailed to admin@example.com!`);
+          showToast(`Summary of ${d.count || 0} registered players emailed to admin@example.com`, 'success');
         } else {
-          alert("Failed to email summary.");
+          showToast('Failed to email registrations summary', 'error');
         }
       } catch (err) {
-        alert("Error: " + err.message);
+        showToast(`Error emailing summary: ${err.message}`, 'error');
       }
     }
 
@@ -2474,42 +3097,64 @@
     }
 
     async function rebaselineFim() {
-      if (!confirm("Re-compute baseline SHA256 hashes for all 3,139 watched system and web files?")) return;
+      const ok = await showConfirmModal({
+        title: 'Rebaseline FIM Hashes?',
+        message: 'Re-compute baseline SHA256 hashes for all watched system and web files? Current file states will become the trusted baseline.',
+        confirmLabel: 'Rebaseline Hashes',
+        variant: 'warning'
+      });
+      if (!ok) return;
       try {
         const res = await fetch('/api/rebaseline-fim', { method: 'POST' });
         const d = await res.json();
-        alert(`✓ Baseline re-computed for ${d.watched_files_count || 0} files.`);
+        showToast(`Baseline re-computed for ${d.watched_files_count || 0} watched files`, 'success');
         fetchIntegrityStatus();
       } catch (err) {
-        alert("Rebaseline error: " + err.message);
+        showToast(`Rebaseline error: ${err.message}`, 'error');
       }
     }
 
     async function killSession(pid) {
-      if (!confirm(`Terminate SSH session PID ${pid}?`)) return;
+      const ok = await showConfirmModal({
+        title: 'Terminate SSH Session?',
+        message: `Immediately terminate active SSH session PID ${pid}?`,
+        confirmLabel: 'Kill Session',
+        variant: 'danger'
+      });
+      if (!ok) return;
       try {
-        await fetch('/api/kill-session', {
+        const res = await fetch('/api/kill-session', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({pid})
         });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast(`Terminated SSH session PID ${pid}`, 'success');
         fetchIntegrityStatus();
       } catch (err) {
-        alert("Error killing session: " + err.message);
+        showToast(`Error killing session: ${err.message}`, 'error');
       }
     }
 
     async function trustIp(ip) {
-      if (!confirm(`Add IP ${ip} to trusted admin whitelist?`)) return;
+      const ok = await showConfirmModal({
+        title: 'Trust IP Address?',
+        message: `Add ${ip} to the trusted admin whitelist? Connections from this IP will not trigger unauthorized SSH alerts.`,
+        confirmLabel: 'Trust IP',
+        variant: 'primary'
+      });
+      if (!ok) return;
       try {
-        await fetch('/api/trust-ip', {
+        const res = await fetch('/api/trust-ip', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ip})
         });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showToast(`Added ${ip} to trusted admin whitelist`, 'success');
         fetchIntegrityStatus();
       } catch (err) {
-        alert("Error trusting IP: " + err.message);
+        showToast(`Error trusting IP: ${err.message}`, 'error');
       }
     }
 
@@ -2539,6 +3184,7 @@
     }, 1000);
 
     // Initial load
+    bindAlertConfigDirtyListeners();
     fetchTelemetry();
     fetchEndpointsHealth();
     fetchAlertConfig();
