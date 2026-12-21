@@ -741,7 +741,7 @@ class ServerMonitorGUI(ctk.CTk):
             text="🔔 Test",
             width=60,
             height=26,
-            command=self._on_test_alert_clicked,
+            command=self._on_local_test_alert_clicked,
             fg_color="#475569",
             hover_color="#64748b",
             font=ctk.CTkFont(size=11),
@@ -1883,12 +1883,11 @@ class ServerMonitorGUI(ctk.CTk):
 
         self.entry_alert_sms = ctk.CTkEntry(
             sms_row,
-            placeholder_text="510-305-6624",
+            placeholder_text="555-010-0000 or gateway emails",
             font=ctk.CTkFont(size=12),
-            width=180,
+            width=240,
         )
         self.entry_alert_sms.pack(side="left")
-        self.entry_alert_sms.insert(0, "510-305-6624")
 
         ctk.CTkLabel(
             sms_row,
@@ -1977,7 +1976,7 @@ class ServerMonitorGUI(ctk.CTk):
             font=ctk.CTkFont(size=11, weight="bold"),
             fg_color="#0284c7",
             hover_color="#0369a1",
-            command=lambda: self._on_test_alert_clicked("email"),
+            command=lambda: self._on_remote_test_alert_clicked("email"),
             width=130,
         )
         self.btn_test_email.pack(side="left", padx=8)
@@ -1988,7 +1987,7 @@ class ServerMonitorGUI(ctk.CTk):
             font=ctk.CTkFont(size=11, weight="bold"),
             fg_color="#0284c7",
             hover_color="#0369a1",
-            command=lambda: self._on_test_alert_clicked("sms"),
+            command=lambda: self._on_remote_test_alert_clicked("sms"),
             width=130,
         )
         self.btn_test_sms.pack(side="left")
@@ -1999,7 +1998,7 @@ class ServerMonitorGUI(ctk.CTk):
             font=ctk.CTkFont(size=11, weight="bold"),
             fg_color="#7c3aed",
             hover_color="#6d28d9",
-            command=lambda: self._on_test_alert_clicked("all"),
+            command=lambda: self._on_remote_test_alert_clicked("all"),
             width=175,
         )
         self.btn_test_all.pack(side="left", padx=8)
@@ -2082,12 +2081,102 @@ class ServerMonitorGUI(ctk.CTk):
                 self.after(0, lambda: self._apply_alert_config(cfg))
         threading.Thread(target=_worker, daemon=True).start()
 
+    @staticmethod
+    def _format_sms_gateways(sms_gateways: Any) -> str:
+        """Format server sms_gateways list into a 10-digit number or comma-separated gateways."""
+        if not isinstance(sms_gateways, list):
+            return ""
+
+        cleaned = [g.strip() for g in sms_gateways if isinstance(g, str) and g.strip()]
+        if not cleaned:
+            return ""
+
+        default_domains = {"vtext.com", "mypixmessages.com"}
+        parsed_numbers = set()
+        parsed_domains = set()
+        all_match_default = True
+
+        for addr in cleaned:
+            local, sep, domain = addr.partition("@")
+            domain_lower = domain.lower()
+            if (
+                sep == "@"
+                and len(local) == 10
+                and local.isascii()
+                and local.isdigit()
+                and domain_lower in default_domains
+            ):
+                parsed_numbers.add(local)
+                parsed_domains.add(domain_lower)
+            else:
+                all_match_default = False
+                break
+
+        if (
+            all_match_default
+            and len(parsed_numbers) == 1
+            and parsed_domains == default_domains
+        ):
+            digits = next(iter(parsed_numbers))
+            return f"{digits[:3]}-{digits[3:6]}-{digits[6:]}"
+
+        return ", ".join(cleaned)
+
+    @staticmethod
+    def _parse_sms_gateways(raw_value: str) -> List[str]:
+        """Parse SMS entry text into a list of gateway email addresses."""
+        text = (raw_value or "").strip()
+        if not text:
+            return []
+
+        if "@" in text:
+            parts = [p.strip() for p in text.split(",") if p.strip()]
+            if not parts:
+                raise ValueError("Please enter valid comma-separated SMS gateway email addresses.")
+
+            gateways: List[str] = []
+            for part in parts:
+                local, sep, domain = part.partition("@")
+                if (
+                    sep != "@"
+                    or not local
+                    or not domain
+                    or "@" in domain
+                    or any(ch.isspace() for ch in part)
+                    or "." not in domain
+                    or domain.startswith(".")
+                    or domain.endswith(".")
+                    or ".." in domain
+                ):
+                    raise ValueError(
+                        f"Invalid SMS gateway address: '{part}'. "
+                        "Use a 10-digit phone number or comma-separated gateway emails."
+                    )
+                if part not in gateways:
+                    gateways.append(part)
+            return gateways
+
+        digits = text.translate(str.maketrans("", "", " \t\n\r-()."))
+        if len(digits) == 10 and digits.isascii() and digits.isdigit():
+            return [f"{digits}@vtext.com", f"{digits}@mypixmessages.com"]
+
+        raise ValueError(
+            "Invalid SMS recipient. Enter a 10-digit phone number (e.g. 555-010-0000), "
+            "comma-separated gateway email addresses, or leave blank to disable SMS alerts."
+        )
+
     def _apply_alert_config(self, cfg: Dict[str, Any]):
         if hasattr(self, "entry_alert_email"):
             mail = cfg.get("alert_email", "")
             if mail:
                 self.entry_alert_email.delete(0, "end")
                 self.entry_alert_email.insert(0, mail)
+
+        if hasattr(self, "entry_alert_sms"):
+            formatted_sms = self._format_sms_gateways(cfg.get("sms_gateways", []))
+            self.entry_alert_sms.delete(0, "end")
+            if formatted_sms:
+                self.entry_alert_sms.insert(0, formatted_sms)
 
         if hasattr(self, "switch_auto_shutdown"):
             auto_sd = cfg.get("auto_shutdown_on_critical", True)
@@ -2164,12 +2253,20 @@ class ServerMonitorGUI(ctk.CTk):
 
     def _on_save_alert_config_clicked(self):
         email = self.entry_alert_email.get().strip()
+        sms_raw = self.entry_alert_sms.get() if hasattr(self, "entry_alert_sms") else ""
         pw = self.entry_smtp_pass.get().strip()
         auto_sd = bool(self.switch_auto_shutdown.get())
+
+        try:
+            sms_gateways = self._parse_sms_gateways(sms_raw)
+        except ValueError as exc:
+            messagebox.showerror("Invalid SMS Configuration", str(exc))
+            return
 
         payload = {
             "alert_email": email,
             "registration_email": email,
+            "sms_gateways": sms_gateways,
             "auto_shutdown_on_critical": auto_sd,
         }
         if pw:
@@ -2192,8 +2289,10 @@ class ServerMonitorGUI(ctk.CTk):
 
         threading.Thread(target=_async, daemon=True).start()
 
-    def _on_test_alert_clicked(self, test_type: str):
+    def _on_remote_test_alert_clicked(self, test_type: str):
         label_map = {"email": "Email", "sms": "SMS", "all": "Email & SMS"}
+        email_target = self.entry_alert_email.get().strip() if hasattr(self, "entry_alert_email") else ""
+        sms_target = self.entry_alert_sms.get().strip() if hasattr(self, "entry_alert_sms") else ""
         self.btn_test_email.configure(state="disabled")
         self.btn_test_sms.configure(state="disabled")
         self.btn_test_all.configure(state="disabled")
@@ -2207,9 +2306,11 @@ class ServerMonitorGUI(ctk.CTk):
                 if ok:
                     msg = f"Test {label_map.get(test_type, 'Alert')} successfully transmitted!\n\n"
                     if "email" in res:
-                        msg += f"• Email: {'✅ Sent to admin@example.com' if res['email'] else '❌ Failed (Check App Password)'}\n"
+                        email_label = email_target or "configured email"
+                        msg += f"• Email: {'✅ Sent to ' + email_label if res['email'] else '❌ Failed (Check App Password)'}\n"
                     if "sms" in res:
-                        msg += f"• SMS: {'✅ Sent to 510-305-6624' if res['sms'] else '❌ Failed'}\n"
+                        sms_label = sms_target or "configured SMS gateways"
+                        msg += f"• SMS: {'✅ Sent to ' + sms_label if res['sms'] else '❌ Failed'}\n"
                     messagebox.showinfo("Test Results", msg)
                 else:
                     err = res.get("error", "Unknown error")
@@ -3192,7 +3293,7 @@ class ServerMonitorGUI(ctk.CTk):
             ),
         )
 
-    def _on_test_alert_clicked(self):
+    def _on_local_test_alert_clicked(self):
         self.notifier.test_alert()
 
     def _launch_ssh(self):
