@@ -514,8 +514,8 @@
                 <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
                   <i data-lucide="monitor" class="w-4 h-4"></i> TigerVNC Hypervisor Console
                 </div>
-                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">
-                  Direct Port 63134
+                <span id="vnc-port-badge" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">
+                  Direct Port 5900
                 </span>
               </div>
               <p class="text-slate-300 leading-relaxed">
@@ -525,8 +525,8 @@
                 <div class="flex items-center justify-between">
                   <span class="text-slate-400 font-semibold">Address:</span>
                   <div class="flex items-center gap-2">
-                    <code class="text-sky-400 font-mono font-bold">198.51.100.10:5900</code>
-                    <button onclick="copyToClipboard('198.51.100.10:5900', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                    <code id="vnc-card-host" class="text-sky-400 font-mono font-bold">198.51.100.10:5900</code>
+                    <button onclick="copyToClipboard(VNC_ENDPOINT, this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
                   </div>
                 </div>
                 <div class="flex items-center justify-between">
@@ -847,6 +847,8 @@
         </button>
       </div>
     </div>
+  </div>
+
   <!-- TigerVNC Emergency Console Modal -->
   <div id="modal-vnc" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-cardBg border border-amber-600/60 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5">
@@ -881,7 +883,7 @@
             <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Host / Port</span>
             <code id="vnc-host-txt" class="text-sky-400 font-mono font-bold text-sm">198.51.100.10:5900</code>
           </div>
-          <button onclick="copyToClipboard('198.51.100.10:5900', this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+          <button onclick="copyToClipboard(VNC_ENDPOINT, this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
           </button>
         </div>
@@ -903,7 +905,7 @@
 
         <div class="bg-subCard border border-borderDark rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
           <div><strong>Local Client Path:</strong> <code class="text-slate-300">C:\Program Files\TigerVNC\vncviewer.exe</code></div>
-          <div><strong>One-Line Command:</strong> <code class="text-sky-300 select-all">& "C:\Program Files\TigerVNC\vncviewer.exe" 198.51.100.10:5900</code></div>
+          <div><strong>One-Line Command:</strong> <code id="vnc-one-line-cmd" class="text-sky-300 select-all">& "C:\Program Files\TigerVNC\vncviewer.exe" 198.51.100.10:5900</code></div>
         </div>
       </div>
 
@@ -921,9 +923,31 @@
 
   <!-- JavaScript Logic -->
   <script>
+    const VNC_ENDPOINT = '198.51.100.10:5900';
     let countdownSec = 15;
     let currentModalType = 'cpu';
     let incidentLogs = [];
+
+    function getVncPortLabel(endpoint = VNC_ENDPOINT) {
+      const match = String(endpoint || '').trim().match(/:(\d+)$/);
+      return match ? `Direct Port ${match[1]}` : 'Direct VNC';
+    }
+
+    function applyVncEndpointCopy(endpoint = VNC_ENDPOINT) {
+      const portBadge = document.getElementById('vnc-port-badge');
+      if (portBadge) portBadge.textContent = getVncPortLabel(endpoint);
+
+      const cardHost = document.getElementById('vnc-card-host');
+      if (cardHost) cardHost.textContent = endpoint;
+
+      const modalHost = document.getElementById('vnc-host-txt');
+      if (modalHost) modalHost.textContent = endpoint;
+
+      const oneLineCmd = document.getElementById('vnc-one-line-cmd');
+      if (oneLineCmd) oneLineCmd.textContent = `& "C:\\Program Files\\TigerVNC\\vncviewer.exe" ${endpoint}`;
+    }
+
+    applyVncEndpointCopy();
 
     // Initialize icons
     lucide.createIcons();
@@ -991,11 +1015,11 @@
           closeVncModal();
         }).catch(err => {
           copyToClipboard('CHANGE_ME_VNC_PASSWORD');
-          showToast(`Password copied to clipboard. Run vncviewer 198.51.100.10:5900`, 'info');
+          showToast(`Password copied to clipboard. Run vncviewer ${VNC_ENDPOINT}`, 'info');
         });
       } else {
         copyToClipboard('CHANGE_ME_VNC_PASSWORD');
-        showToast(`Password copied to clipboard! Launch TigerVNC to 198.51.100.10:5900`, 'success');
+        showToast(`Password copied to clipboard! Launch TigerVNC to ${VNC_ENDPOINT}`, 'success');
       }
     }
 
@@ -1156,7 +1180,7 @@
             </div>
           </div>
           <button onclick="openVncConsole()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
-            <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (198.51.100.10:5900)
+            <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (${escHtml(VNC_ENDPOINT)})
           </button>
         </div>
       `;
