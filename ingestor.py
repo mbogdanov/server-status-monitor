@@ -314,8 +314,29 @@ def compute_sha256(path: str) -> str:
         return ""
 
 
-def take_fim_snapshot() -> dict:
-    """Takes a lightweight snapshot of mtime, size, and SHA256 of watched files."""
+def _get_cached_sha256(baseline: dict, path: str, st: os.stat_result):
+    if not baseline:
+        return None
+    base_entry = baseline.get(path)
+    if (
+        isinstance(base_entry, dict)
+        and "inode" in base_entry
+        and "sha256" in base_entry
+        and base_entry.get("mtime") == st.st_mtime
+        and base_entry.get("size") == st.st_size
+        and base_entry.get("inode") == st.st_ino
+    ):
+        return base_entry["sha256"]
+    return None
+
+
+def take_fim_snapshot(baseline: dict = None) -> dict:
+    """Takes a lightweight snapshot of mtime, size, inode, and SHA256 of watched files.
+
+    When *baseline* is provided and a file's mtime, size, and inode all match the
+    stored baseline entry, the stored SHA256 digest is reused without reading the
+    file from disk.
+    """
     snapshot = {}
 
     # Critical System Files
@@ -323,8 +344,14 @@ def take_fim_snapshot() -> dict:
         if os.path.isfile(p):
             try:
                 st = os.stat(p)
-                sha = compute_sha256(p)
-                snapshot[p] = {"mtime": st.st_mtime, "size": st.st_size, "sha256": sha}
+                cached_sha = _get_cached_sha256(baseline, p, st)
+                sha = cached_sha if cached_sha is not None else compute_sha256(p)
+                snapshot[p] = {
+                    "mtime": st.st_mtime,
+                    "size": st.st_size,
+                    "inode": st.st_ino,
+                    "sha256": sha,
+                }
             except Exception:
                 pass
 
@@ -343,8 +370,17 @@ def take_fim_snapshot() -> dict:
                         file_path = os.path.join(root, f)
                         try:
                             st = os.stat(file_path)
-                            sha = compute_sha256(file_path) if st.st_size < 20 * 1024 * 1024 else ""
-                            snapshot[file_path] = {"mtime": st.st_mtime, "size": st.st_size, "sha256": sha}
+                            cached_sha = _get_cached_sha256(baseline, file_path, st)
+                            if cached_sha is not None:
+                                sha = cached_sha
+                            else:
+                                sha = compute_sha256(file_path) if st.st_size < 20 * 1024 * 1024 else ""
+                            snapshot[file_path] = {
+                                "mtime": st.st_mtime,
+                                "size": st.st_size,
+                                "inode": st.st_ino,
+                                "sha256": sha,
+                            }
                         except Exception:
                             pass
         except Exception as e:
@@ -375,111 +411,126 @@ def load_or_init_fim_baseline():
             print(f"Error saving FIM baseline: {e}")
 
 
-def fim_monitor_loop():
-    """Background thread checking file integrity every 15 seconds."""
+def fim_scan_once():
+    """Performs a single FIM scan against the current baseline and dispatches any alerts."""
     global fim_baseline
-    while True:
-        time.sleep(15)
-        try:
-            current = take_fim_snapshot()
-            alerts = []
-            admin_active, admin_ip = is_trusted_admin_active()
+    with fim_lock:
+        baseline_snapshot = fim_baseline.copy()
 
-            with fim_lock:
-                # 1. Check for Deleted Files
-                for path, base_info in list(fim_baseline.items()):
-                    if path not in current:
+    current = take_fim_snapshot(baseline=baseline_snapshot)
+    alerts = []
+    admin_active, admin_ip = is_trusted_admin_active()
+
+    with fim_lock:
+        # 1. Check for Deleted Files
+        for path, base_info in list(fim_baseline.items()):
+            if path not in current:
+                is_crit = path in CRITICAL_SYSTEM_FILES
+                if is_crit and admin_active:
+                    severity = "LOW"
+                    event_type = "admin_maintenance"
+                    details = f"🔧 Admin Maintenance: File {path} was removed during authorized SSH session from {admin_ip}."
+                else:
+                    severity = "CRITICAL" if is_crit else "MEDIUM"
+                    event_type = "file_tampered" if is_crit else "web_file_deleted"
+                    details = f"🚨 CRITICAL TAMPERING: System file {path} was removed!" if is_crit else f"File {path} was deleted."
+
+                alerts.append({
+                    "@timestamp": datetime.now(timezone.utc).isoformat(),
+                    "event_type": event_type,
+                    "severity": severity,
+                    "target_path": path,
+                    "action": "DELETED",
+                    "user": "root" if admin_active else "unknown",
+                    "ip": admin_ip if admin_active else "local",
+                    "process": "ssh_session" if admin_active else "unknown",
+                    "details": details,
+                    "hash_before": base_info.get("sha256", ""),
+                    "hash_after": "",
+                })
+                del fim_baseline[path]
+            else:
+                # 2. Check for Modified Files
+                curr_info = current[path]
+                metadata_changed = (
+                    curr_info["mtime"] != base_info.get("mtime")
+                    or curr_info["size"] != base_info.get("size")
+                    or curr_info["inode"] != base_info.get("inode")
+                )
+                if metadata_changed:
+                    base_sha = base_info.get("sha256", "")
+                    if curr_info["sha256"] and curr_info["sha256"] != base_sha:
                         is_crit = path in CRITICAL_SYSTEM_FILES
                         if is_crit and admin_active:
                             severity = "LOW"
                             event_type = "admin_maintenance"
-                            details = f"🔧 Admin Maintenance: File {path} was removed during authorized SSH session from {admin_ip}."
-                        else:
-                            severity = "CRITICAL" if is_crit else "MEDIUM"
-                            event_type = "file_tampered" if is_crit else "web_file_deleted"
-                            details = f"🚨 CRITICAL TAMPERING: System file {path} was removed!" if is_crit else f"File {path} was deleted."
-
-                        alerts.append({
-                            "@timestamp": datetime.now(timezone.utc).isoformat(),
-                            "event_type": event_type,
-                            "severity": severity,
-                            "target_path": path,
-                            "action": "DELETED",
-                            "user": "root" if admin_active else "unknown",
-                            "ip": admin_ip if admin_active else "local",
-                            "process": "ssh_session" if admin_active else "unknown",
-                            "details": details,
-                            "hash_before": base_info.get("sha256", ""),
-                            "hash_after": "",
-                        })
-                        del fim_baseline[path]
-                    else:
-                        # 2. Check for Modified Files
-                        curr_info = current[path]
-                        if curr_info["mtime"] != base_info["mtime"] or curr_info["size"] != base_info["size"]:
-                            if curr_info["sha256"] and curr_info["sha256"] != base_info["sha256"]:
-                                is_crit = path in CRITICAL_SYSTEM_FILES
-                                if is_crit and admin_active:
-                                    severity = "LOW"
-                                    event_type = "admin_maintenance"
-                                    details = f"🔧 Admin Maintenance: {path} was modified during authorized SSH session from {admin_ip}."
-                                else:
-                                    severity = "CRITICAL" if is_crit else "HIGH"
-                                    event_type = "file_tampered" if is_crit else "web_file_modified"
-                                    details = f"🚨 CRITICAL TAMPERING: {path} was modified!" if is_crit else f"Code file {path} was modified."
-
-                                alerts.append({
-                                    "@timestamp": datetime.now(timezone.utc).isoformat(),
-                                    "event_type": event_type,
-                                    "severity": severity,
-                                    "target_path": path,
-                                    "action": "MODIFIED",
-                                    "user": "root" if admin_active else "unknown",
-                                    "ip": admin_ip if admin_active else "local",
-                                    "process": "ssh_session" if admin_active else "unknown",
-                                    "details": details,
-                                    "hash_before": base_info.get("sha256", ""),
-                                    "hash_after": curr_info["sha256"],
-                                })
-                                fim_baseline[path] = curr_info
-
-                # 3. Check for New Created Files
-                for path, curr_info in current.items():
-                    if path not in fim_baseline:
-                        # Only files created in critical system paths are CRITICAL persistence tampering
-                        is_crit = (path in CRITICAL_SYSTEM_FILES) or any(path.startswith(sd) for sd in ["/etc/systemd/system", "/etc/cron.d", "/root/.ssh"])
-                        if is_crit and admin_active:
-                            severity = "LOW"
-                            event_type = "admin_maintenance"
-                            details = f"🔧 Admin Maintenance: New file {path} created during authorized SSH session from {admin_ip}."
+                            details = f"🔧 Admin Maintenance: {path} was modified during authorized SSH session from {admin_ip}."
                         else:
                             severity = "CRITICAL" if is_crit else "HIGH"
-                            event_type = "system_file_created" if is_crit else "code_file_created"
-                            details = f"🚨 CRITICAL PERSISTENCE TAMPERING: New file {path} created in system directory!" if is_crit else f"Code file created in project directory: {path}"
+                            event_type = "file_tampered" if is_crit else "web_file_modified"
+                            details = f"🚨 CRITICAL TAMPERING: {path} was modified!" if is_crit else f"Code file {path} was modified."
 
                         alerts.append({
                             "@timestamp": datetime.now(timezone.utc).isoformat(),
                             "event_type": event_type,
                             "severity": severity,
                             "target_path": path,
-                            "action": "CREATED",
+                            "action": "MODIFIED",
                             "user": "root" if admin_active else "unknown",
                             "ip": admin_ip if admin_active else "local",
                             "process": "ssh_session" if admin_active else "unknown",
                             "details": details,
-                            "hash_before": "",
-                            "hash_after": curr_info.get("sha256", ""),
+                            "hash_before": base_sha,
+                            "hash_after": curr_info["sha256"],
                         })
                         fim_baseline[path] = curr_info
+                    elif curr_info["sha256"] == base_sha:
+                        fim_baseline[path] = curr_info
 
-            if alerts:
-                bulk_index_docs(alerts, index_name=INTEGRITY_INDEX)
-                with open(FIM_BASELINE_FILE, "w", encoding="utf-8") as f:
-                    json.dump(fim_baseline, f)
-                for a in alerts:
-                    if a.get("severity") == "CRITICAL":
-                        threading.Thread(target=dispatcher.emergency_lockdown, args=(a,), daemon=True).start()
+        # 3. Check for New Created Files
+        for path, curr_info in current.items():
+            if path not in fim_baseline:
+                # Only files created in critical system paths are CRITICAL persistence tampering
+                is_crit = (path in CRITICAL_SYSTEM_FILES) or any(path.startswith(sd) for sd in ["/etc/systemd/system", "/etc/cron.d", "/root/.ssh"])
+                if is_crit and admin_active:
+                    severity = "LOW"
+                    event_type = "admin_maintenance"
+                    details = f"🔧 Admin Maintenance: New file {path} created during authorized SSH session from {admin_ip}."
+                else:
+                    severity = "CRITICAL" if is_crit else "HIGH"
+                    event_type = "system_file_created" if is_crit else "code_file_created"
+                    details = f"🚨 CRITICAL PERSISTENCE TAMPERING: New file {path} created in system directory!" if is_crit else f"Code file created in project directory: {path}"
 
+                alerts.append({
+                    "@timestamp": datetime.now(timezone.utc).isoformat(),
+                    "event_type": event_type,
+                    "severity": severity,
+                    "target_path": path,
+                    "action": "CREATED",
+                    "user": "root" if admin_active else "unknown",
+                    "ip": admin_ip if admin_active else "local",
+                    "process": "ssh_session" if admin_active else "unknown",
+                    "details": details,
+                    "hash_before": "",
+                    "hash_after": curr_info.get("sha256", ""),
+                })
+                fim_baseline[path] = curr_info
+
+    if alerts:
+        bulk_index_docs(alerts, index_name=INTEGRITY_INDEX)
+        with open(FIM_BASELINE_FILE, "w", encoding="utf-8") as f:
+            json.dump(fim_baseline, f)
+        for a in alerts:
+            if a.get("severity") == "CRITICAL":
+                threading.Thread(target=dispatcher.emergency_lockdown, args=(a,), daemon=True).start()
+
+
+def fim_monitor_loop():
+    """Background thread checking file integrity every 15 seconds."""
+    while True:
+        time.sleep(15)
+        try:
+            fim_scan_once()
         except Exception as e:
             print(f"Error in fim_monitor_loop: {e}")
 
@@ -1322,11 +1373,13 @@ class ThreatApiHandler(http.server.BaseHTTPRequestHandler):
 
         elif self.path == "/rebaseline-fim":
             global fim_baseline
+            new_baseline = take_fim_snapshot()
             with fim_lock:
-                fim_baseline = take_fim_snapshot()
+                fim_baseline = new_baseline
                 with open(FIM_BASELINE_FILE, "w", encoding="utf-8") as f:
                     json.dump(fim_baseline, f)
-            self._send_json(200, {"success": True, "watched_files_count": len(fim_baseline)})
+                watched_count = len(fim_baseline)
+            self._send_json(200, {"success": True, "watched_files_count": watched_count})
 
         elif self.path == "/update-alert-config":
             current_cfg = dispatcher.load_config()
