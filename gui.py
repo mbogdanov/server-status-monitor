@@ -659,6 +659,18 @@ class ServerMonitorGUI(ctk.CTk):
         self.current_results: List[MonitorResult] = []
         self.threat_intel_cache: Dict[str, Any] = {}
 
+        # Authoritative scheduler timer handles & in-flight worker guards
+        self._is_destroyed: bool = False
+        self._polling_after_id: Optional[str] = None
+        self._countdown_after_id: Optional[str] = None
+        self._polling_tick_count: int = 0
+        self._in_flight_lock = threading.Lock()
+        self._telemetry_in_flight: bool = False
+        self._threat_intel_in_flight: bool = False
+        self._integrity_in_flight: bool = False
+        self._alert_config_in_flight: bool = False
+        self._registrations_in_flight: bool = False
+
         # Build UI layout
         self._build_header()
         self._build_tabs()
@@ -1173,20 +1185,57 @@ class ServerMonitorGUI(ctk.CTk):
         self.scroll_bans = ctk.CTkScrollableFrame(outer, fg_color="transparent")
         self.scroll_bans.pack(fill="both", expand=True, padx=4, pady=4)
 
-    def _fetch_threat_intel_async(self):
-        def _worker():
-            data = self.remote_ops.get_threat_intelligence()
-            if data:
-                self.after(0, lambda: self._apply_threat_intel(data))
-            # Also fetch FIM & active sessions
-            self._fetch_integrity_data_async()
-            # Also fetch alert config & user registrations
-            self._fetch_alert_config_async()
-            self._fetch_registrations_async()
-            # Schedule next auto-refresh in 30 seconds
-            self.after(30000, self._fetch_threat_intel_async)
+    def _try_acquire_in_flight(self, attr_name: str) -> bool:
+        lock = getattr(self, "_in_flight_lock", None)
+        if lock is None:
+            lock = threading.Lock()
+            self._in_flight_lock = lock
+        with lock:
+            if getattr(self, attr_name, False):
+                return False
+            setattr(self, attr_name, True)
+            return True
 
-        threading.Thread(target=_worker, daemon=True).start()
+    def _release_in_flight(self, attr_name: str):
+        lock = getattr(self, "_in_flight_lock", None)
+        if lock is None:
+            setattr(self, attr_name, False)
+            return
+        with lock:
+            setattr(self, attr_name, False)
+
+    def _dispatch_to_ui(self, callback: Callable):
+        if getattr(self, "_is_destroyed", False):
+            return
+        try:
+            self.after(0, callback)
+        except tk.TclError:
+            pass
+
+    def _fetch_threat_intel_async(self):
+        if not self._try_acquire_in_flight("_threat_intel_in_flight"):
+            return
+
+        def _worker():
+            try:
+                data = self.remote_ops.get_threat_intelligence()
+                if data:
+                    self._dispatch_to_ui(lambda d=data: self._apply_threat_intel(d))
+            except Exception:
+                pass
+            finally:
+                self._release_in_flight("_threat_intel_in_flight")
+
+        try:
+            threading.Thread(target=_worker, daemon=True).start()
+        except Exception:
+            self._release_in_flight("_threat_intel_in_flight")
+            raise
+
+        # Also fetch FIM & active sessions, alert config, and user registrations (each guarded)
+        self._fetch_integrity_data_async()
+        self._fetch_alert_config_async()
+        self._fetch_registrations_async()
 
     def _apply_threat_intel(self, data: Dict[str, Any]):
         self.threat_intel_cache = data
@@ -1570,11 +1619,24 @@ class ServerMonitorGUI(ctk.CTk):
         self.scroll_integrity_alerts.pack(fill="both", expand=True, padx=8, pady=(0, 8))
 
     def _fetch_integrity_data_async(self):
+        if not self._try_acquire_in_flight("_integrity_in_flight"):
+            return
+
         def _worker():
-            data = self.remote_ops.get_integrity_status()
-            if data:
-                self.after(0, lambda: self._apply_integrity_data(data))
-        threading.Thread(target=_worker, daemon=True).start()
+            try:
+                data = self.remote_ops.get_integrity_status()
+                if data:
+                    self._dispatch_to_ui(lambda d=data: self._apply_integrity_data(d))
+            except Exception:
+                pass
+            finally:
+                self._release_in_flight("_integrity_in_flight")
+
+        try:
+            threading.Thread(target=_worker, daemon=True).start()
+        except Exception:
+            self._release_in_flight("_integrity_in_flight")
+            raise
 
     def _apply_integrity_data(self, data: Dict[str, Any]):
         wf_cnt = data.get("watched_files_count", 0)
@@ -2076,11 +2138,24 @@ class ServerMonitorGUI(ctk.CTk):
             self.btn_toggle_pw.configure(text="👁️")
 
     def _fetch_alert_config_async(self):
+        if not self._try_acquire_in_flight("_alert_config_in_flight"):
+            return
+
         def _worker():
-            cfg = self.remote_ops.get_alert_config()
-            if cfg:
-                self.after(0, lambda: self._apply_alert_config(cfg))
-        threading.Thread(target=_worker, daemon=True).start()
+            try:
+                cfg = self.remote_ops.get_alert_config()
+                if cfg:
+                    self._dispatch_to_ui(lambda c=cfg: self._apply_alert_config(c))
+            except Exception:
+                pass
+            finally:
+                self._release_in_flight("_alert_config_in_flight")
+
+        try:
+            threading.Thread(target=_worker, daemon=True).start()
+        except Exception:
+            self._release_in_flight("_alert_config_in_flight")
+            raise
 
     def _apply_alert_config(self, cfg: Dict[str, Any]):
         if hasattr(self, "entry_alert_email"):
@@ -2111,11 +2186,24 @@ class ServerMonitorGUI(ctk.CTk):
                 )
 
     def _fetch_registrations_async(self):
+        if not self._try_acquire_in_flight("_registrations_in_flight"):
+            return
+
         def _worker():
-            users = self.remote_ops.get_registered_users()
-            if users is not None:
-                self.after(0, lambda: self._apply_registered_users(users))
-        threading.Thread(target=_worker, daemon=True).start()
+            try:
+                users = self.remote_ops.get_registered_users()
+                if users is not None:
+                    self._dispatch_to_ui(lambda u=users: self._apply_registered_users(u))
+            except Exception:
+                pass
+            finally:
+                self._release_in_flight("_registrations_in_flight")
+
+        try:
+            threading.Thread(target=_worker, daemon=True).start()
+        except Exception:
+            self._release_in_flight("_registrations_in_flight")
+            raise
 
     def _apply_registered_users(self, users: List[Dict[str, Any]]):
         if hasattr(self, "lbl_reg_count_badge"):
@@ -3052,12 +3140,24 @@ class ServerMonitorGUI(ctk.CTk):
         threading.Thread(target=_async_restart, daemon=True).start()
 
     def _fetch_telemetry_async(self):
-        def _fetch():
-            stats = self.remote_ops.get_server_stats()
-            if stats:
-                self.after(0, lambda: self._apply_telemetry(stats))
+        if not self._try_acquire_in_flight("_telemetry_in_flight"):
+            return
 
-        threading.Thread(target=_fetch, daemon=True).start()
+        def _fetch():
+            try:
+                stats = self.remote_ops.get_server_stats()
+                if stats:
+                    self._dispatch_to_ui(lambda s=stats: self._apply_telemetry(s))
+            except Exception:
+                pass
+            finally:
+                self._release_in_flight("_telemetry_in_flight")
+
+        try:
+            threading.Thread(target=_fetch, daemon=True).start()
+        except Exception:
+            self._release_in_flight("_telemetry_in_flight")
+            raise
 
     def _apply_telemetry(self, stats: Dict[str, str]):
         bans_cnt = self.threat_intel_cache.get("active_bans_count", "--")
@@ -3593,7 +3693,24 @@ class ServerMonitorGUI(ctk.CTk):
         else:
             self.monitor_engine.trigger_check_now()
 
+    def _cancel_timer_handle(self, attr_name: str):
+        handle = getattr(self, attr_name, None)
+        if handle is not None:
+            setattr(self, attr_name, None)
+            try:
+                self.after_cancel(handle)
+            except Exception:
+                pass
+
+    def _cancel_polling_timers(self):
+        self._is_destroyed = True
+        self._cancel_timer_handle("_polling_after_id")
+        self._cancel_timer_handle("_countdown_after_id")
+
     def _update_countdown_label(self):
+        if getattr(self, "_is_destroyed", False):
+            return
+        self._cancel_timer_handle("_countdown_after_id")
         sec = self.monitor_engine.next_check_countdown
         if self.monitor_engine.is_rebooting:
             self.lbl_countdown.configure(
@@ -3610,16 +3727,28 @@ class ServerMonitorGUI(ctk.CTk):
                 text="• ⚡ Probing endpoints...",
                 text_color="#38bdf8",
             )
-        self.after(1000, self._update_countdown_label)
+        if not getattr(self, "_is_destroyed", False):
+            self._countdown_after_id = self.after(1000, self._update_countdown_label)
 
     def _schedule_telemetry_polling(self):
+        if getattr(self, "_is_destroyed", False):
+            return
+        self._cancel_timer_handle("_polling_after_id")
+        tick = getattr(self, "_polling_tick_count", 0)
+        self._polling_tick_count = tick + 1
         try:
             self._fetch_telemetry_async()
-            self._fetch_threat_intel_async()
+            if tick % 2 == 0:
+                self._fetch_threat_intel_async()
         except Exception:
             pass
-        # Auto-refresh live hardware telemetry and threat intel every 15 seconds
-        self.after(15000, self._schedule_telemetry_polling)
+        if not getattr(self, "_is_destroyed", False):
+            # Auto-refresh live hardware telemetry every 15s and threat intel every 30s
+            self._polling_after_id = self.after(15000, self._schedule_telemetry_polling)
+
+    def destroy(self):
+        self._cancel_polling_timers()
+        super().destroy()
 
     def _on_close_requested(self):
         if self.config_manager.get("minimize_to_tray", True):
