@@ -774,12 +774,20 @@ class ServerMonitorGUI(ctk.CTk):
 
         # Coordinator, thread-safe UI queue, in-flight guards, form guards, and list snapshots
         self._is_closing: bool = False
+        self._is_destroyed: bool = False
         self._polling_after_id: Optional[str] = None
         self._ui_queue_after_id: Optional[str] = None
         self._countdown_after_id: Optional[str] = None
+        self._polling_tick_count: int = 0
         self._ui_queue: queue.Queue = queue.Queue()
         self._inflight_lock = threading.Lock()
+        self._in_flight_lock = self._inflight_lock
         self._inflight_endpoints: set = set()
+        self._telemetry_in_flight: bool = False
+        self._threat_intel_in_flight: bool = False
+        self._integrity_in_flight: bool = False
+        self._alert_config_in_flight: bool = False
+        self._registrations_in_flight: bool = False
         self._list_snapshots: Dict[str, str] = {}
         self._alert_email_dirty: bool = False
         self._alert_auto_shutdown_dirty: bool = False
@@ -800,25 +808,43 @@ class ServerMonitorGUI(ctk.CTk):
         self._update_countdown_label()
         self._schedule_telemetry_polling()
 
+    _ENDPOINT_IN_FLIGHT_ATTRS: Dict[str, str] = {
+        "telemetry": "_telemetry_in_flight",
+        "threat_intel": "_threat_intel_in_flight",
+        "integrity": "_integrity_in_flight",
+        "alert_config": "_alert_config_in_flight",
+        "registrations": "_registrations_in_flight",
+    }
+
     def _widget_alive(self) -> bool:
-        if self._is_closing:
+        if getattr(self, "_is_closing", False) or getattr(self, "_is_destroyed", False):
             return False
+        if not hasattr(self, "winfo_exists"):
+            return True
         try:
             return bool(self.winfo_exists())
         except Exception:
             return False
 
+    def _dispatch_to_ui(self, callback: Callable) -> None:
+        if getattr(self, "_is_closing", False) or getattr(self, "_is_destroyed", False):
+            return
+        try:
+            self.after(0, callback)
+        except tk.TclError:
+            pass
+
     def _enqueue_ui_callback(self, callback: Callable[[], None]) -> None:
-        if not self._is_closing:
-            self._ui_queue.put(callback)
+        if getattr(self, "_is_closing", False) or getattr(self, "_is_destroyed", False):
+            return
+        ui_queue = getattr(self, "_ui_queue", None)
+        if ui_queue is not None:
+            ui_queue.put(callback)
+        else:
+            self._dispatch_to_ui(callback)
 
     def _drain_ui_queue(self) -> None:
-        if self._ui_queue_after_id is not None:
-            try:
-                self.after_cancel(self._ui_queue_after_id)
-            except Exception:
-                pass
-            self._ui_queue_after_id = None
+        self._cancel_timer_handle("_ui_queue_after_id")
         if not self._widget_alive():
             return
         while True:
@@ -840,18 +866,49 @@ class ServerMonitorGUI(ctk.CTk):
             except Exception:
                 pass
 
-    def _begin_endpoint_request(self, endpoint: str) -> bool:
-        if self._is_closing:
-            return False
-        with self._inflight_lock:
-            if endpoint in self._inflight_endpoints:
+    def _get_inflight_lock(self) -> threading.Lock:
+        lock = getattr(self, "_inflight_lock", None) or getattr(self, "_in_flight_lock", None)
+        if lock is None:
+            lock = threading.Lock()
+            self._inflight_lock = lock
+            self._in_flight_lock = lock
+        return lock
+
+    def _try_acquire_in_flight(self, attr_name: str) -> bool:
+        with self._get_inflight_lock():
+            if getattr(self, attr_name, False):
                 return False
-            self._inflight_endpoints.add(endpoint)
+            setattr(self, attr_name, True)
+            return True
+
+    def _release_in_flight(self, attr_name: str) -> None:
+        with self._get_inflight_lock():
+            setattr(self, attr_name, False)
+
+    def _begin_endpoint_request(self, endpoint: str) -> bool:
+        if getattr(self, "_is_closing", False) or getattr(self, "_is_destroyed", False):
+            return False
+        attr_name = self._ENDPOINT_IN_FLIGHT_ATTRS.get(endpoint)
+        with self._get_inflight_lock():
+            endpoints = getattr(self, "_inflight_endpoints", None)
+            if endpoints is None:
+                endpoints = set()
+                self._inflight_endpoints = endpoints
+            if endpoint in endpoints or (attr_name and getattr(self, attr_name, False)):
+                return False
+            endpoints.add(endpoint)
+            if attr_name:
+                setattr(self, attr_name, True)
             return True
 
     def _end_endpoint_request(self, endpoint: str) -> None:
-        with self._inflight_lock:
-            self._inflight_endpoints.discard(endpoint)
+        attr_name = self._ENDPOINT_IN_FLIGHT_ATTRS.get(endpoint)
+        with self._get_inflight_lock():
+            endpoints = getattr(self, "_inflight_endpoints", None)
+            if endpoints is not None:
+                endpoints.discard(endpoint)
+            if attr_name:
+                setattr(self, attr_name, False)
 
     @staticmethod
     def _serialize_snapshot(payload: Any) -> str:
@@ -904,16 +961,23 @@ class ServerMonitorGUI(ctk.CTk):
     def _mark_alert_auto_shutdown_dirty(self) -> None:
         self._alert_auto_shutdown_dirty = True
 
+    def _cancel_timer_handle(self, attr_name: str) -> None:
+        handle = getattr(self, attr_name, None)
+        if handle is not None:
+            setattr(self, attr_name, None)
+            try:
+                self.after_cancel(handle)
+            except Exception:
+                pass
+
     def _cancel_scheduled_timers(self) -> None:
         self._is_closing = True
+        self._is_destroyed = True
         for attr in ("_polling_after_id", "_ui_queue_after_id", "_countdown_after_id"):
-            timer_id = getattr(self, attr, None)
-            if timer_id is not None:
-                try:
-                    self.after_cancel(timer_id)
-                except Exception:
-                    pass
-                setattr(self, attr, None)
+            self._cancel_timer_handle(attr)
+
+    def _cancel_polling_timers(self) -> None:
+        self._cancel_scheduled_timers()
 
     def destroy(self):
         self._cancel_scheduled_timers()
@@ -1434,7 +1498,16 @@ class ServerMonitorGUI(ctk.CTk):
             finally:
                 self._end_endpoint_request("threat_intel")
 
-        threading.Thread(target=_worker, daemon=True).start()
+        try:
+            threading.Thread(target=_worker, daemon=True).start()
+        except Exception:
+            self._end_endpoint_request("threat_intel")
+            raise
+
+        # Also fetch FIM & active sessions, alert config, and user registrations (each guarded)
+        self._fetch_integrity_data_async()
+        self._fetch_alert_config_async()
+        self._fetch_registrations_async()
 
     def _apply_threat_intel(self, data: Dict[str, Any]):
         self.threat_intel_cache = data
@@ -1851,7 +1924,11 @@ class ServerMonitorGUI(ctk.CTk):
             finally:
                 self._end_endpoint_request("integrity")
 
-        threading.Thread(target=_worker, daemon=True).start()
+        try:
+            threading.Thread(target=_worker, daemon=True).start()
+        except Exception:
+            self._end_endpoint_request("integrity")
+            raise
 
     def _apply_integrity_data(self, data: Dict[str, Any]):
         wf_cnt = data.get("watched_files_count", 0)
@@ -2381,7 +2458,11 @@ class ServerMonitorGUI(ctk.CTk):
             finally:
                 self._end_endpoint_request("alert_config")
 
-        threading.Thread(target=_worker, daemon=True).start()
+        try:
+            threading.Thread(target=_worker, daemon=True).start()
+        except Exception:
+            self._end_endpoint_request("alert_config")
+            raise
 
     def _apply_alert_config(self, cfg: Dict[str, Any]):
         if hasattr(self, "entry_alert_email"):
@@ -2447,7 +2528,11 @@ class ServerMonitorGUI(ctk.CTk):
             finally:
                 self._end_endpoint_request("registrations")
 
-        threading.Thread(target=_worker, daemon=True).start()
+        try:
+            threading.Thread(target=_worker, daemon=True).start()
+        except Exception:
+            self._end_endpoint_request("registrations")
+            raise
 
     def _apply_registered_users(self, users: List[Dict[str, Any]]):
         if hasattr(self, "lbl_reg_count_badge"):
@@ -3409,7 +3494,11 @@ class ServerMonitorGUI(ctk.CTk):
             finally:
                 self._end_endpoint_request("telemetry")
 
-        threading.Thread(target=_fetch, daemon=True).start()
+        try:
+            threading.Thread(target=_fetch, daemon=True).start()
+        except Exception:
+            self._end_endpoint_request("telemetry")
+            raise
 
     def _apply_telemetry(self, stats: Dict[str, str]):
         bans_cnt = self.threat_intel_cache.get("active_bans_count", "--")
@@ -3945,14 +4034,9 @@ class ServerMonitorGUI(ctk.CTk):
             self.monitor_engine.trigger_check_now()
 
     def _update_countdown_label(self):
-        if self._countdown_after_id is not None:
-            try:
-                self.after_cancel(self._countdown_after_id)
-            except Exception:
-                pass
-            self._countdown_after_id = None
         if not self._widget_alive():
             return
+        self._cancel_timer_handle("_countdown_after_id")
         sec = self.monitor_engine.next_check_countdown
         if self.monitor_engine.is_rebooting:
             self.lbl_countdown.configure(
@@ -3973,24 +4057,19 @@ class ServerMonitorGUI(ctk.CTk):
             self._countdown_after_id = self.after(1000, self._update_countdown_label)
 
     def _schedule_telemetry_polling(self):
-        if self._polling_after_id is not None:
-            try:
-                self.after_cancel(self._polling_after_id)
-            except Exception:
-                pass
-            self._polling_after_id = None
         if not self._widget_alive():
             return
+        self._cancel_timer_handle("_polling_after_id")
+        tick = getattr(self, "_polling_tick_count", 0)
+        self._polling_tick_count = tick + 1
         try:
             self._fetch_telemetry_async()
-            self._fetch_threat_intel_async()
-            self._fetch_integrity_data_async()
-            self._fetch_alert_config_async()
-            self._fetch_registrations_async()
+            if tick % 2 == 0:
+                self._fetch_threat_intel_async()
         except Exception:
             pass
-        # Auto-refresh live hardware telemetry and security data every 15 seconds
         if self._widget_alive():
+            # Auto-refresh live hardware telemetry every 15s and threat intel every 30s
             self._polling_after_id = self.after(15000, self._schedule_telemetry_polling)
 
     def _on_close_requested(self):

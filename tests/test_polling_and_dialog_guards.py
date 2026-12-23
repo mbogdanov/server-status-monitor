@@ -80,7 +80,7 @@ class _FakeWidget:
         return [c for c in self._children if not c._destroyed]
 
     def winfo_exists(self):
-        return not self._destroyed
+        return not getattr(self, "_destroyed", False)
 
     def winfo_width(self):
         return 1020
@@ -99,8 +99,8 @@ class _FakeWidget:
 
     def destroy(self):
         self._destroyed = True
-        self.destroy_count += 1
-        for c in list(self._children):
+        self.destroy_count = getattr(self, "destroy_count", 0) + 1
+        for c in list(getattr(self, "_children", [])):
             c.destroy()
 
 
