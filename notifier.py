@@ -5,12 +5,24 @@ Supports Windows system tray toasts, audio alerts via winsound, and incident log
 
 from datetime import datetime
 import os
+import subprocess
 import threading
 from typing import Callable, List, Optional
 import winsound
 
 INCIDENTS_LOG_FILE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "incidents.log"
+)
+
+_PS_TOAST_SCRIPT = (
+    "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; "
+    "$tmpl = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02); "
+    "$xml = [xml]$tmpl.GetXml(); "
+    "$t = $xml.GetElementsByTagName('text'); "
+    "$t[0].AppendChild($xml.CreateTextNode($env:SSM_TOAST_TITLE)) | Out-Null; "
+    "$t[1].AppendChild($xml.CreateTextNode($env:SSM_TOAST_MSG)) | Out-Null; "
+    "$notif = [Windows.UI.Notifications.ToastNotification]::new($xml); "
+    "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Server Status Monitor').Show($notif);"
 )
 
 
@@ -141,22 +153,19 @@ class Notifier:
         # Fallback to Windows PowerShell toast if tray notify wasn't available
         def _ps_toast():
             try:
-                clean_title = title.replace('"', '""').replace("'", "''")
-                clean_msg = message.replace('"', '""').replace("'", "''")
-                cmd = (
-                    f"[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null; "
-                    f"$tmpl = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02); "
-                    f"$xml = [xml]$tmpl.GetXml(); "
-                    f"$t = $xml.GetElementsByTagName('text'); "
-                    f"$t[0].AppendChild($xml.CreateTextNode('{clean_title}')) | Out-Null; "
-                    f"$t[1].AppendChild($xml.CreateTextNode('{clean_msg}')) | Out-Null; "
-                    f"$notif = [Windows.UI.Notifications.ToastNotification]::new($xml); "
-                    f"[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Server Status Monitor').Show($notif);"
-                )
-                import subprocess
+                safe_title = (
+                    "" if title is None else str(title)
+                ).replace("\x00", "")
+                safe_msg = (
+                    "" if message is None else str(message)
+                ).replace("\x00", "")
+                env = os.environ.copy()
+                env["SSM_TOAST_TITLE"] = safe_title
+                env["SSM_TOAST_MSG"] = safe_msg
 
                 subprocess.run(
-                    ["powershell", "-NoProfile", "-Command", cmd],
+                    ["powershell", "-NoProfile", "-Command", _PS_TOAST_SCRIPT],
+                    env=env,
                     creationflags=getattr(
                         subprocess, "CREATE_NO_WINDOW", 0x08000000
                     ),

@@ -106,10 +106,10 @@
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       
       <!-- CPU Card -->
-      <div onclick="openBreakdown('cpu')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-          <span>⚡ CPU LOAD & CORES</span>
-          <span class="text-sky-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+      <div onclick="openBreakdown('cpu')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBreakdown('cpu');}" role="button" tabindex="0" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+        <div class="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-slate-400 mb-1 leading-4">
+          <span class="whitespace-nowrap truncate min-w-0">⚡ CPU LOAD & CORES</span>
+          <span class="text-sky-400 group-hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">🔍 Breakdown</span>
         </div>
         <div class="text-lg font-bold text-sky-400" id="card-cpu-val">Load: -- (-- load)</div>
         <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
@@ -119,10 +119,10 @@
       </div>
 
       <!-- RAM Card -->
-      <div onclick="openBreakdown('ram')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-          <span>🧠 SYSTEM RAM</span>
-          <span class="text-purple-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+      <div onclick="openBreakdown('ram')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBreakdown('ram');}" role="button" tabindex="0" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
+        <div class="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-slate-400 mb-1 leading-4">
+          <span class="whitespace-nowrap truncate min-w-0">🧠 SYSTEM RAM</span>
+          <span class="text-purple-400 group-hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">🔍 Breakdown</span>
         </div>
         <div class="text-lg font-bold text-purple-400" id="card-ram-val">-- / -- (--)</div>
         <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
@@ -132,10 +132,10 @@
       </div>
 
       <!-- Disk Card -->
-      <div onclick="openBreakdown('disk')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-          <span>💾 ROOT DISK STORAGE (/)</span>
-          <span class="text-emerald-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Breakdown</span>
+      <div onclick="openBreakdown('disk')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBreakdown('disk');}" role="button" tabindex="0" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+        <div class="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-slate-400 mb-1 leading-4">
+          <span class="whitespace-nowrap truncate min-w-0">💾 ROOT DISK STORAGE (/)</span>
+          <span class="text-emerald-400 group-hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">🔍 Breakdown</span>
         </div>
         <div class="text-lg font-bold text-emerald-400" id="card-disk-val">-- / -- (--)</div>
         <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
@@ -145,10 +145,10 @@
       </div>
 
       <!-- System Card -->
-      <div onclick="openBreakdown('cpu')" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1">
-          <span>🌐 SYSTEM & NETWORK</span>
-          <span class="text-amber-400 group-hover:underline flex items-center gap-1 text-[11px]">🔍 Overview</span>
+      <div onclick="openBreakdown('system')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openBreakdown('system');}" role="button" tabindex="0" class="bg-cardBg hover:bg-slate-800/90 border border-borderDark rounded-xl p-4 cursor-pointer transition shadow-md group focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+        <div class="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-slate-400 mb-1 leading-4">
+          <span class="whitespace-nowrap truncate min-w-0">🌐 SYSTEM & NETWORK</span>
+          <span class="text-amber-400 group-hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">🔍 Overview</span>
         </div>
         <div class="text-lg font-bold text-amber-400" id="card-sys-val">⏱️ --</div>
         <div id="prog-sys-track" class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
@@ -518,8 +518,8 @@
                 <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
                   <i data-lucide="monitor" class="w-4 h-4"></i> TigerVNC Hypervisor Console
                 </div>
-                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">
-                  Direct Port 63134
+                <span id="vnc-port-badge" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">
+                  Direct Port 5900
                 </span>
               </div>
               <p class="text-slate-300 leading-relaxed">
@@ -529,8 +529,8 @@
                 <div class="flex items-center justify-between">
                   <span class="text-slate-400 font-semibold">Address:</span>
                   <div class="flex items-center gap-2">
-                    <code class="text-sky-400 font-mono font-bold">198.51.100.10:5900</code>
-                    <button onclick="copyToClipboard('198.51.100.10:5900', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                    <code id="vnc-card-host" class="text-sky-400 font-mono font-bold">198.51.100.10:5900</code>
+                    <button onclick="copyToClipboard(VNC_ENDPOINT, this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
                   </div>
                 </div>
                 <div class="flex items-center justify-between">
@@ -557,7 +557,7 @@
           </div>
 
           <!-- SSH Terminal Card -->
-          <div class="bg-subCard border border-borderDark rounded-xl p-5 flex flex-col justify-between space-y-4 shadow">
+          <div id="ssh-terminal-card" class="bg-subCard border border-borderDark rounded-xl p-5 flex flex-col justify-between space-y-4 shadow transition-all duration-300">
             <div class="space-y-3">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2 text-sky-400 font-bold text-sm">
@@ -570,7 +570,7 @@
               <p class="text-slate-300 leading-relaxed">
                 Connects through standard OpenSSH daemon with key-based authentication for root and admin.
               </p>
-              <div class="bg-cardBg border border-borderDark rounded-lg p-3 space-y-2">
+              <div id="ssh-command-box" class="bg-cardBg border border-borderDark rounded-lg p-3 space-y-2 transition-all duration-300">
                 <div class="flex items-center justify-between">
                   <span class="text-slate-400 font-semibold">SSH Target:</span>
                   <div class="flex items-center gap-2">
@@ -761,7 +761,7 @@
   </main>
 
   <!-- Interactive Resource Breakdown Modal -->
-  <div id="modal-breakdown" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="modal-breakdown" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-cardBg border border-borderDark rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       
       <!-- Modal Header -->
@@ -771,17 +771,18 @@
             <span>⚡</span> Resource Consumption Inspector
           </h2>
           <!-- Tab switchers inside modal -->
-          <div class="flex items-center gap-1.5 ml-2">
-            <button onclick="openBreakdown('cpu')" id="modal-btn-cpu" class="px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white">CPU</button>
-            <button onclick="openBreakdown('ram')" id="modal-btn-ram" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white">RAM</button>
-            <button onclick="openBreakdown('disk')" id="modal-btn-disk" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white">Disk</button>
+          <div class="flex items-center gap-1.5 ml-2" role="group" aria-label="Resource categories">
+            <button onclick="openBreakdown('cpu')" id="modal-btn-cpu" aria-pressed="true" class="px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">CPU</button>
+            <button onclick="openBreakdown('ram')" id="modal-btn-ram" aria-pressed="false" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">RAM</button>
+            <button onclick="openBreakdown('disk')" id="modal-btn-disk" aria-pressed="false" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Disk</button>
+            <button onclick="openBreakdown('system')" id="modal-btn-system" aria-pressed="false" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">System</button>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="refreshModalBreakdown()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition" title="Refresh">
+          <button onclick="refreshModalBreakdown()" aria-label="Refresh breakdown" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" title="Refresh">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
-          <button onclick="closeModalBreakdown()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
+          <button onclick="closeModalBreakdown()" data-modal-close aria-label="Close modal" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-subCard">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
@@ -798,22 +799,25 @@
       <!-- Modal Footer -->
       <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs text-slate-400">
         <span>Linux VPS (192.0.2.10) Live Subsystem</span>
-        <button onclick="closeModalBreakdown()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">
-          Close
-        </button>
+        <div class="flex items-center gap-3">
+          <span class="text-slate-400">Press Esc or click outside to close</span>
+          <button onclick="closeModalBreakdown()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+            Close
+          </button>
+        </div>
       </div>
 
     </div>
   </div>
 
   <!-- IP Threat Inspector Modal -->
-  <div id="modal-ip-intel" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="modal-ip-intel" role="dialog" aria-modal="true" aria-labelledby="modal-ip-title" tabindex="-1" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-cardBg border border-borderDark rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-borderDark flex items-center justify-between bg-subCard">
         <h2 id="modal-ip-title" class="font-bold text-white flex items-center gap-2">
           <i data-lucide="crosshair" class="w-4 h-4 text-red-400"></i> Forensic Profile: <span id="modal-ip-addr" class="text-sky-400 font-mono">--</span>
         </h2>
-        <button onclick="closeIpModal()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">
+        <button onclick="closeIpModal()" data-modal-close aria-label="Close modal" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-subCard">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -822,17 +826,17 @@
       </div>
       <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs">
         <div id="modal-ip-actions" class="flex items-center gap-2"></div>
-        <button onclick="closeIpModal()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold">Close</button>
+        <button onclick="closeIpModal()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Close</button>
       </div>
     </div>
   </div>
 
   <!-- Reboot Confirmation Modal -->
-  <div id="modal-reboot" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="modal-reboot" role="dialog" aria-modal="true" aria-labelledby="modal-reboot-title" tabindex="-1" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-cardBg border border-red-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center gap-3 text-red-400">
         <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-        <h2 class="text-base font-bold text-white">Confirm Server Reboot (Linux VPS)</h2>
+        <h2 id="modal-reboot-title" class="text-base font-bold text-white">Confirm Server Reboot (Linux VPS)</h2>
       </div>
       <p class="text-xs text-slate-300">
         You are about to reboot the primary server <code class="bg-subCard px-1.5 py-0.5 rounded text-sky-400">192.0.2.10</code>.
@@ -843,16 +847,18 @@
         <div class="text-amber-400">⚠️ All active SSH sessions and connections will be disconnected.</div>
       </div>
       <div class="flex items-center justify-end gap-3 pt-2">
-        <button onclick="closeRebootModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">
+        <button onclick="closeRebootModal()" data-modal-close class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/80">
           Cancel
         </button>
-        <button onclick="confirmExecuteReboot()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg">
+        <button onclick="confirmExecuteReboot()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
           Yes, Reboot Server
         </button>
       </div>
     </div>
+  </div>
+
   <!-- TigerVNC Emergency Console Modal -->
-  <div id="modal-vnc" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div id="modal-vnc" role="dialog" aria-modal="true" aria-labelledby="modal-vnc-title" tabindex="-1" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-cardBg border border-amber-600/60 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between border-b border-borderDark pb-3">
         <div class="flex items-center gap-3 text-amber-400">
@@ -860,11 +866,11 @@
             <i data-lucide="monitor" class="w-5 h-5 text-amber-400"></i>
           </div>
           <div>
-            <h2 class="text-base font-bold text-white">VPS Out-of-Band VNC Console</h2>
+            <h2 id="modal-vnc-title" class="text-base font-bold text-white">VPS Out-of-Band VNC Console</h2>
             <p class="text-xs text-slate-400">Direct hypervisor hardware console (vps-node-01)</p>
           </div>
         </div>
-        <button onclick="closeVncModal()" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
+        <button onclick="closeVncModal()" data-modal-close aria-label="Close modal" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-cardBg">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -885,7 +891,7 @@
             <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Host / Port</span>
             <code id="vnc-host-txt" class="text-sky-400 font-mono font-bold text-sm">198.51.100.10:5900</code>
           </div>
-          <button onclick="copyToClipboard('198.51.100.10:5900', this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+          <button onclick="copyToClipboard(VNC_ENDPOINT, this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
           </button>
         </div>
@@ -907,7 +913,7 @@
 
         <div class="bg-subCard border border-borderDark rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
           <div><strong>Local Client Path:</strong> <code class="text-slate-300">C:\Program Files\TigerVNC\vncviewer.exe</code></div>
-          <div><strong>One-Line Command:</strong> <code class="text-sky-300 select-all">& "C:\Program Files\TigerVNC\vncviewer.exe" 198.51.100.10:5900</code></div>
+          <div><strong>One-Line Command:</strong> <code id="vnc-one-line-cmd" class="text-sky-300 select-all">& "C:\Program Files\TigerVNC\vncviewer.exe" 198.51.100.10:5900</code></div>
         </div>
       </div>
 
@@ -925,9 +931,163 @@
 
   <!-- JavaScript Logic -->
   <script>
+    const VNC_ENDPOINT = '198.51.100.10:5900';
     let countdownSec = 15;
     let currentModalType = 'cpu';
     let incidentLogs = [];
+    let latestTelemetry = null;
+    let latestEndpointsHealth = null;
+    const threatIpBanStatus = new Map();
+    let currentInspectedIp = null;
+    let inspectIpRequestId = 0;
+    let toastHideTimer = null;
+    let sshHighlightTimer = null;
+
+    // Shared Modal Controller (Escape, backdrop click, Tab focus trap, focus restoration)
+    const modalController = (() => {
+      const FOCUSABLE_SELECTOR = [
+        'a[href]',
+        'button:not([disabled])',
+        'textarea:not([disabled])',
+        'input:not([disabled]):not([type="hidden"])',
+        'select:not([disabled])',
+        '[tabindex]:not([tabindex="-1"])'
+      ].join(', ');
+
+      const registry = new Map();
+      let activeModalId = null;
+      let openerElement = null;
+
+      function getFocusableElements(container) {
+        if (!container) return [];
+        return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(el => {
+          if (el.hasAttribute('disabled') || el.getAttribute('aria-hidden') === 'true') return false;
+          const style = window.getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden') return false;
+          return el.getClientRects().length > 0;
+        });
+      }
+
+      function register(id, options = {}) {
+        const el = document.getElementById(id);
+        if (!el || registry.has(id)) return;
+        registry.set(id, { el, options });
+        el.addEventListener('click', (event) => {
+          if (event.target === el && activeModalId === id) {
+            close(id);
+          }
+        });
+      }
+
+      function open(id, opener = null) {
+        const entry = registry.get(id);
+        if (!entry) return;
+        const { el, options } = entry;
+        const alreadyOpen = activeModalId === id && !el.classList.contains('hidden');
+
+        if (activeModalId && activeModalId !== id) {
+          const prev = registry.get(activeModalId);
+          if (prev) prev.el.classList.add('hidden');
+        }
+
+        if (!alreadyOpen) {
+          const active = opener || document.activeElement;
+          openerElement = (active && active !== document.body && !el.contains(active)) ? active : null;
+        }
+
+        el.classList.remove('hidden');
+        activeModalId = id;
+
+        if (!alreadyOpen) {
+          const initialTarget = (options.initialFocusSelector && el.querySelector(options.initialFocusSelector))
+            || getFocusableElements(el)[0]
+            || el;
+          if (initialTarget && typeof initialTarget.focus === 'function') {
+            initialTarget.focus();
+          }
+        }
+      }
+
+      function close(id) {
+        const targetId = id || activeModalId;
+        if (!targetId) return;
+        const entry = registry.get(targetId);
+        if (entry) {
+          entry.el.classList.add('hidden');
+        }
+        if (activeModalId === targetId) {
+          activeModalId = null;
+          const toRestore = openerElement;
+          openerElement = null;
+          if (toRestore && document.contains(toRestore) && typeof toRestore.focus === 'function') {
+            toRestore.focus();
+          }
+        }
+      }
+
+      document.addEventListener('keydown', (event) => {
+        if (!activeModalId) return;
+        const entry = registry.get(activeModalId);
+        if (!entry || entry.el.classList.contains('hidden')) return;
+
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          close(activeModalId);
+          return;
+        }
+
+        if (event.key === 'Tab') {
+          const focusables = getFocusableElements(entry.el);
+          if (focusables.length === 0) {
+            event.preventDefault();
+            entry.el.focus();
+            return;
+          }
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const current = document.activeElement;
+          if (event.shiftKey) {
+            if (current === first || !entry.el.contains(current)) {
+              event.preventDefault();
+              last.focus();
+            }
+          } else {
+            if (current === last || !entry.el.contains(current)) {
+              event.preventDefault();
+              first.focus();
+            }
+          }
+        }
+      });
+
+      return { register, open, close, getActiveId: () => activeModalId };
+    })();
+
+    modalController.register('modal-breakdown', { initialFocusSelector: '[data-modal-close]' });
+    modalController.register('modal-ip-intel', { initialFocusSelector: '[data-modal-close]' });
+    modalController.register('modal-reboot', { initialFocusSelector: '[data-modal-close]' });
+    modalController.register('modal-vnc', { initialFocusSelector: '[data-modal-close]' });
+
+    function getVncPortLabel(endpoint = VNC_ENDPOINT) {
+      const match = String(endpoint || '').trim().match(/:(\d+)$/);
+      return match ? `Direct Port ${match[1]}` : 'Direct VNC';
+    }
+
+    function applyVncEndpointCopy(endpoint = VNC_ENDPOINT) {
+      const portBadge = document.getElementById('vnc-port-badge');
+      if (portBadge) portBadge.textContent = getVncPortLabel(endpoint);
+
+      const cardHost = document.getElementById('vnc-card-host');
+      if (cardHost) cardHost.textContent = endpoint;
+
+      const modalHost = document.getElementById('vnc-host-txt');
+      if (modalHost) modalHost.textContent = endpoint;
+
+      const oneLineCmd = document.getElementById('vnc-one-line-cmd');
+      if (oneLineCmd) oneLineCmd.textContent = `& "C:\\Program Files\\TigerVNC\\vncviewer.exe" ${endpoint}`;
+    }
+
+    applyVncEndpointCopy();
 
     // Initialize icons
     lucide.createIcons();
@@ -970,6 +1130,23 @@
         return;
       }
       switchTab('actions');
+      showToast('Native terminal launch requires the desktop app. Copy the SSH command below to connect.', 'info');
+      const card = document.getElementById('ssh-terminal-card');
+      const cmdBox = document.getElementById('ssh-command-box');
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('ring-2', 'ring-sky-400', 'border-sky-400', 'shadow-[0_0_20px_rgba(56,189,248,0.35)]');
+        if (cmdBox) {
+          cmdBox.classList.add('border-sky-400', 'bg-sky-950/40');
+        }
+        if (sshHighlightTimer) clearTimeout(sshHighlightTimer);
+        sshHighlightTimer = setTimeout(() => {
+          card.classList.remove('ring-2', 'ring-sky-400', 'border-sky-400', 'shadow-[0_0_20px_rgba(56,189,248,0.35)]');
+          if (cmdBox) {
+            cmdBox.classList.remove('border-sky-400', 'bg-sky-950/40');
+          }
+        }, 3500);
+      }
     }
 
     function openVncConsole() {
@@ -995,25 +1172,21 @@
           closeVncModal();
         }).catch(err => {
           copyToClipboard('CHANGE_ME_VNC_PASSWORD');
-          showToast(`Password copied to clipboard. Run vncviewer 198.51.100.10:5900`, 'info');
+          showToast(`Password copied to clipboard. Run vncviewer ${VNC_ENDPOINT}`, 'info');
         });
       } else {
         copyToClipboard('CHANGE_ME_VNC_PASSWORD');
-        showToast(`Password copied to clipboard! Launch TigerVNC to 198.51.100.10:5900`, 'success');
+        showToast(`Password copied to clipboard! Launch TigerVNC to ${VNC_ENDPOINT}`, 'success');
       }
     }
 
     function showVncModal() {
-      const modal = document.getElementById('modal-vnc');
-      if (modal) {
-        modal.classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-      }
+      modalController.open('modal-vnc');
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeVncModal() {
-      const modal = document.getElementById('modal-vnc');
-      if (modal) modal.classList.add('hidden');
+      modalController.close('modal-vnc');
     }
 
     let vncPasswordVisible = false;
@@ -1075,13 +1248,17 @@
         document.body.appendChild(toast);
       }
       const bgClass = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-800 text-white border border-slate-700';
-      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-300 opacity-100 translate-y-0 ${bgClass}`;
+      toast.style.zIndex = '70';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      toast.className = `fixed bottom-5 right-5 z-[70] px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-300 opacity-100 translate-y-0 ${bgClass}`;
       toast.textContent = '';
       const span = document.createElement('span');
       span.textContent = String(msg ?? '');
       toast.appendChild(span);
-      setTimeout(() => {
-        toast.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-300 opacity-0 translate-y-2 pointer-events-none';
+      if (toastHideTimer) clearTimeout(toastHideTimer);
+      toastHideTimer = setTimeout(() => {
+        toast.className = 'fixed bottom-5 right-5 z-[70] px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5 transition-all transform duration-300 opacity-0 translate-y-2 pointer-events-none';
       }, 4000);
     }
 
@@ -1181,7 +1358,7 @@
               Retry Health Check
             </button>
             <button onclick="openVncConsole()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
-              <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (198.51.100.10:5900)
+              <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (${escHtml(VNC_ENDPOINT)})
             </button>
           </div>
         </div>
@@ -1232,6 +1409,7 @@
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const d = await res.json();
+        latestTelemetry = d;
         
         // Header Telemetry
         document.getElementById('telem-cpu').textContent = `⚡ CPU: ${d.load_1m || '--'} (${d.cpu_cores || 8} vCPUs • ${d.cpu_pct || '--'})`;
@@ -1272,6 +1450,7 @@
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
+        latestEndpointsHealth = data;
         consecutiveHealthFailures = 0;
 
         // Handle recovery if server was down previously
@@ -1547,6 +1726,10 @@
         document.getElementById('telem-bans').textContent = `🛡️ Active Bans: ${d.active_bans_count !== undefined && d.active_bans_count !== null ? d.active_bans_count : '0'}`;
 
         const topIps = d.top_ips || [];
+        threatIpBanStatus.clear();
+        topIps.forEach(item => {
+          if (item && item.ip) threatIpBanStatus.set(item.ip, Boolean(item.is_banned));
+        });
         if (topIps.length > 0) {
           document.getElementById('threat-top-origin').textContent = topIps[0].country || 'Global';
         } else {
@@ -1612,26 +1795,36 @@
     // Resource Breakdown Modal
     async function openBreakdown(type) {
       currentModalType = type;
-      document.getElementById('modal-breakdown').classList.remove('hidden');
+      modalController.open('modal-breakdown');
 
       // Update button highlights
-      ['cpu', 'ram', 'disk'].forEach(t => {
+      ['cpu', 'ram', 'disk', 'system'].forEach(t => {
         const b = document.getElementById(`modal-btn-${t}`);
-        if (t === type) {
-          b.className = "px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white";
+        if (!b) return;
+        const isActive = t === type;
+        b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        if (isActive) {
+          b.className = "px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400";
         } else {
-          b.className = "px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white";
+          b.className = "px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400";
         }
       });
 
-      const titles = {
-        cpu: "⚡ CPU Load & Cores Consumption",
-        ram: "🧠 System RAM Memory Consumption",
-        disk: "💾 Root Disk Storage Consumption"
+      const titleMeta = {
+        cpu: { icon: "⚡", label: "CPU Load & Cores Consumption" },
+        ram: { icon: "🧠", label: "System RAM Memory Consumption" },
+        disk: { icon: "💾", label: "Root Disk Storage Consumption" },
+        system: { icon: "🌐", label: "System & Network Overview" }
       };
-      document.getElementById('modal-title').innerHTML = `<span>⚡</span> ${titles[type] || 'Resource Breakdown'}`;
+      const meta = titleMeta[type] || { icon: "⚡", label: "Resource Breakdown" };
+      document.getElementById('modal-title').innerHTML = `<span>${meta.icon}</span> ${meta.label}`;
       
       const body = document.getElementById('modal-body');
+      if (type === 'system') {
+        renderSystemBreakdown(latestTelemetry);
+        return;
+      }
+
       body.innerHTML = `
         <div class="text-center py-12 text-slate-400 flex flex-col items-center gap-2">
           <i data-lucide="loader" class="w-6 h-6 animate-spin text-sky-400"></i>
@@ -1649,16 +1842,108 @@
         else if (type === 'ram') renderRamBreakdown(data);
         else if (type === 'disk') renderDiskBreakdown(data);
       } catch (err) {
-        body.innerHTML = `<div class="p-4 bg-red-950/80 border border-red-800 rounded-lg text-red-400 font-bold">Failed to load breakdown: ${err.message}</div>`;
+        body.innerHTML = `<div class="p-4 bg-red-950/80 border border-red-800 rounded-lg text-red-400 font-bold">Failed to load breakdown: ${escHtml(err.message)}</div>`;
       }
     }
 
-    function refreshModalBreakdown() {
+    async function refreshModalBreakdown() {
+      if (currentModalType === 'system') {
+        await fetchTelemetry();
+        renderSystemBreakdown(latestTelemetry);
+        return;
+      }
       openBreakdown(currentModalType);
     }
 
     function closeModalBreakdown() {
-      document.getElementById('modal-breakdown').classList.add('hidden');
+      modalController.close('modal-breakdown');
+    }
+
+    function renderSystemBreakdown(telemetry) {
+      const d = telemetry || {};
+      const body = document.getElementById('modal-body');
+      const kernelText = d.kernel || (document.getElementById('badge-kernel')?.textContent || '').replace(/^Kernel:\s*/i, '').trim() || 'Linux 6.8';
+      const uptimeText = d.uptime || (document.getElementById('card-sys-val')?.textContent || '').replace(/^⏱️\s*/, '').trim() || '--';
+      const socketsRaw = d.connections !== undefined && d.connections !== null && d.connections !== ''
+        ? String(d.connections)
+        : ((document.getElementById('badge-conns')?.textContent || '').replace(/^TCP Sockets:\s*/i, '').replace(/\s*Active$/i, '').trim() || '--');
+      const hostIp = d.host || d.ip || '192.0.2.10';
+      const hostname = d.hostname || 'Linux VPS (example.com)';
+      const osName = d.os || 'Ubuntu 24.04 LTS';
+      const nodeName = d.node || 'vps-node-01 (Linux VPS Node)';
+      const cpuCores = d.cpu_cores || 8;
+      const healthStatus = serverWasDown
+        ? 'OFFLINE'
+        : (latestEndpointsHealth && latestEndpointsHealth.status && latestEndpointsHealth.status !== 'healthy' ? 'DEGRADED' : 'ONLINE');
+      const healthBadgeClass = healthStatus === 'ONLINE'
+        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+        : healthStatus === 'DEGRADED'
+          ? 'bg-amber-950 text-amber-400 border border-amber-800'
+          : 'bg-red-950 text-red-400 border border-red-800';
+      const monitorsSummary = latestEndpointsHealth
+        ? `${latestEndpointsHealth.up_count}/${latestEndpointsHealth.total_monitors} Operational (${latestEndpointsHealth.health_pct}%)`
+        : (document.getElementById('stat-monitors-count')?.textContent || 'Monitors: --');
+
+      body.innerHTML = `
+        <div class="bg-subCard border border-borderDark rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-lg font-bold text-amber-400">System Uptime: ${escHtml(uptimeText)}</span>
+            <span class="px-2.5 py-0.5 rounded text-xs font-bold ${healthBadgeClass}">${escHtml(healthStatus)}</span>
+          </div>
+          <div class="text-slate-400">
+            Host: <strong class="text-slate-200">${escHtml(hostIp)}</strong> | OS: <strong class="text-slate-200">${escHtml(osName)}</strong> | Kernel: <strong class="text-slate-200">${escHtml(kernelText)}</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-subCard border border-borderDark rounded-xl p-3.5 space-y-1">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Host Uptime</div>
+            <div class="text-sm font-bold text-amber-400">${escHtml(uptimeText)}</div>
+            <div class="text-[11px] text-slate-500">Continuous host availability</div>
+          </div>
+          <div class="bg-subCard border border-borderDark rounded-xl p-3.5 space-y-1">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Kernel Version</div>
+            <div class="text-sm font-bold text-sky-400 font-mono">${escHtml(kernelText)}</div>
+            <div class="text-[11px] text-slate-500">${escHtml(osName)}</div>
+          </div>
+          <div class="bg-subCard border border-borderDark rounded-xl p-3.5 space-y-1">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Active TCP Sockets</div>
+            <div class="text-sm font-bold text-emerald-400">${escHtml(socketsRaw)} Active</div>
+            <div class="text-[11px] text-slate-500">Live network connections</div>
+          </div>
+          <div class="bg-subCard border border-borderDark rounded-xl p-3.5 space-y-1">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Node Compute</div>
+            <div class="text-sm font-bold text-purple-400">${escHtml(cpuCores)} vCPUs</div>
+            <div class="text-[11px] text-slate-500">Load 1m: ${escHtml(d.load_1m || '--')} (${escHtml(d.cpu_pct || '--')})</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="font-bold text-white text-sm">🖥️ Node & Network Metadata</h4>
+          <div class="bg-subCard border border-borderDark rounded-xl divide-y divide-borderDark">
+            <div class="p-3 flex items-center justify-between gap-4">
+              <span class="text-slate-400">Managed Host</span>
+              <span class="font-semibold text-white">${escHtml(hostname)}</span>
+            </div>
+            <div class="p-3 flex items-center justify-between gap-4">
+              <span class="text-slate-400">Primary IPv4 Address</span>
+              <span class="font-mono font-semibold text-sky-400">${escHtml(hostIp)}</span>
+            </div>
+            <div class="p-3 flex items-center justify-between gap-4">
+              <span class="text-slate-400">Virtualization Node</span>
+              <span class="font-mono text-slate-200">${escHtml(nodeName)}</span>
+            </div>
+            <div class="p-3 flex items-center justify-between gap-4">
+              <span class="text-slate-400">Memory & Root Storage</span>
+              <span class="text-slate-200">RAM ${escHtml(d.ram_used || '--')} / ${escHtml(d.ram_total || '--')} (${escHtml(d.ram_pct || '--')}) • Disk ${escHtml(d.disk_used || '--')} / ${escHtml(d.disk_total || '--')} (${escHtml(d.disk_pct || '--')})</span>
+            </div>
+            <div class="p-3 flex items-center justify-between gap-4">
+              <span class="text-slate-400">Service Health</span>
+              <span class="font-semibold text-emerald-400">${escHtml(monitorsSummary)}</span>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function renderCpuBreakdown(d) {
@@ -1842,48 +2127,86 @@
     }
 
     // IP Inspection
-    async function inspectIp(ip) {
-      document.getElementById('modal-ip-intel').classList.remove('hidden');
+    function renderIpModalActions(ip, isBanned) {
+      const actionsEl = document.getElementById('modal-ip-actions');
+      if (!actionsEl) return;
+      actionsEl.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (isBanned) {
+        btn.className = 'px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold transition';
+        btn.textContent = 'Unban IP';
+        btn.addEventListener('click', () => unbanIp(ip));
+      } else {
+        btn.className = 'px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-white font-bold transition';
+        btn.textContent = 'Ban IP';
+        btn.addEventListener('click', () => banIp(ip));
+      }
+      actionsEl.appendChild(btn);
+    }
+
+    async function inspectIp(ip, isBannedHint) {
+      const reqId = ++inspectIpRequestId;
+      currentInspectedIp = ip;
+      modalController.open('modal-ip-intel');
       document.getElementById('modal-ip-addr').textContent = ip;
       const body = document.getElementById('modal-ip-body');
+      const actions = document.getElementById('modal-ip-actions');
+      if (actions) actions.innerHTML = '';
       body.innerHTML = '<div class="text-center py-8 text-slate-400">Querying threat records & traceroute...</div>';
 
       try {
-        const res = await fetch(`/api/ip-info?ip=${ip}`);
+        const res = await fetch(`/api/ip-info?ip=${encodeURIComponent(ip)}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
+        if (reqId !== inspectIpRequestId) return;
+        const isBanned = typeof data.is_banned === 'boolean'
+          ? data.is_banned
+          : (typeof data.banned === 'boolean'
+            ? data.banned
+            : (typeof isBannedHint === 'boolean' ? isBannedHint : Boolean(threatIpBanStatus.get(ip))));
+        threatIpBanStatus.set(ip, isBanned);
         body.innerHTML = `
           <div class="grid grid-cols-2 gap-2 bg-subCard p-3 rounded-lg border border-borderDark">
-            <div>Country: <strong>${data.country || 'Unknown'}</strong></div>
-            <div>ISP / Org: <strong>${data.isp || 'Unknown'}</strong></div>
-            <div>Total Attacks: <strong>${data.total_attempts || '--'}</strong></div>
-            <div>Classification: <strong>${data.entity_classification || 'Untrusted Perimeter'}</strong></div>
+            <div>Country: <strong>${escHtml(data.country || 'Unknown')}</strong></div>
+            <div>ISP / Org: <strong>${escHtml(data.isp || 'Unknown')}</strong></div>
+            <div>Total Attacks: <strong>${escHtml(data.total_attempts || '--')}</strong></div>
+            <div>Classification: <strong>${escHtml(data.entity_classification || 'Untrusted Perimeter')}</strong></div>
           </div>
           <div>
             <h5 class="font-bold text-white mb-1">Traceroute Path</h5>
-            <pre class="bg-slate-900 p-2.5 rounded border border-borderDark text-[10px] text-sky-400 overflow-x-auto">${data.traceroute || 'Route data pending...'}</pre>
+            <pre class="bg-slate-900 p-2.5 rounded border border-borderDark text-[10px] text-sky-400 overflow-x-auto">${escHtml(data.traceroute || 'Route data pending...')}</pre>
           </div>
         `;
-        document.getElementById('modal-ip-actions').innerHTML = `
-          <button onclick="banIp('${ip}')" class="px-3 py-1 rounded bg-red-600 text-white font-bold">Ban IP</button>
-        `;
+        renderIpModalActions(ip, isBanned);
       } catch (e) {
+        if (reqId !== inspectIpRequestId) return;
         body.innerHTML = `<div class="text-red-400">Failed to load IP profile.</div>`;
       }
     }
 
     function closeIpModal() {
-      document.getElementById('modal-ip-intel').classList.add('hidden');
+      currentInspectedIp = null;
+      modalController.close('modal-ip-intel');
     }
 
     async function banIp(ip) {
       if (!confirm(`Ban IP ${ip} on Fail2Ban firewall?`)) return;
       await fetch('/api/ban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
+      threatIpBanStatus.set(ip, true);
+      if (currentInspectedIp === ip && modalController.getActiveId() === 'modal-ip-intel') {
+        renderIpModalActions(ip, true);
+      }
       fetchThreatStats();
     }
 
     async function unbanIp(ip) {
       if (!confirm(`Unban IP ${ip}?`)) return;
       await fetch('/api/unban', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ip}) });
+      threatIpBanStatus.set(ip, false);
+      if (currentInspectedIp === ip && modalController.getActiveId() === 'modal-ip-intel') {
+        renderIpModalActions(ip, false);
+      }
       fetchThreatStats();
     }
 
@@ -1897,10 +2220,10 @@
 
     // Reboot controls
     function promptReboot() {
-      document.getElementById('modal-reboot').classList.remove('hidden');
+      modalController.open('modal-reboot');
     }
     function closeRebootModal() {
-      document.getElementById('modal-reboot').classList.add('hidden');
+      modalController.close('modal-reboot');
     }
     async function confirmExecuteReboot() {
       closeRebootModal();
