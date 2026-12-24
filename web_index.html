@@ -47,19 +47,19 @@
 
           <!-- Inline Action Buttons -->
           <div class="flex flex-wrap items-center gap-2 ml-1 sm:ml-4">
-            <button onclick="triggerCheckNow()" id="btn-check-now" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow transition active:scale-95">
+            <button onclick="triggerCheckNow()" id="btn-check-now" class="flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow transition active:scale-95">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Check Now
             </button>
-            <button onclick="promptReboot()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow transition active:scale-95">
+            <button onclick="promptReboot()" class="flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow transition active:scale-95">
               <i data-lucide="power" class="w-3.5 h-3.5"></i> Reboot Server
             </button>
-            <button onclick="openTerminalTab()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
+            <button onclick="openTerminalTab()" class="flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
               <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Terminal
             </button>
-            <button onclick="openVncConsole()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold shadow transition active:scale-95" title="Launch Out-of-Band TigerVNC Rescue Console">
+            <button onclick="openVncConsole()" class="flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold shadow transition active:scale-95" title="Launch Out-of-Band TigerVNC Rescue Console">
               <i data-lucide="monitor" class="w-3.5 h-3.5"></i> VNC Rescue
             </button>
-            <button onclick="testAlert()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
+            <button onclick="testAlert()" class="flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95">
               <i data-lucide="bell" class="w-3.5 h-3.5"></i> Test
             </button>
           </div>
@@ -160,26 +160,26 @@
     </section>
 
     <!-- Navigation Tabs -->
-    <nav class="flex flex-wrap items-center gap-2 border-b border-borderDark pb-2 text-sm font-semibold">
-      <button onclick="switchTab('monitors')" id="tab-btn-monitors" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 text-white shadow">
+    <nav class="flex flex-nowrap overflow-x-auto max-w-full sm:flex-wrap sm:overflow-visible items-center gap-2 border-b border-borderDark pb-2 text-sm font-semibold custom-scroll">
+      <button onclick="switchTab('monitors')" id="tab-btn-monitors" class="flex items-center gap-2 px-4 py-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 whitespace-nowrap rounded-lg bg-sky-600 text-white shadow">
         <i data-lucide="activity" class="w-4 h-4"></i> Live Monitors
       </button>
-      <button onclick="switchTab('threats')" id="tab-btn-threats" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+      <button onclick="switchTab('threats')" id="tab-btn-threats" class="flex items-center gap-2 px-4 py-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 whitespace-nowrap rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
         <i data-lucide="shield-alert" class="w-4 h-4"></i> Threat Intel (Elastic)
       </button>
-      <button onclick="switchTab('safeguards')" id="tab-btn-safeguards" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+      <button onclick="switchTab('safeguards')" id="tab-btn-safeguards" class="flex items-center gap-2 px-4 py-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 whitespace-nowrap rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
         <i data-lucide="bell-ring" class="w-4 h-4"></i> Alerts & Safeguards
       </button>
-      <button onclick="switchTab('integrity')" id="tab-btn-integrity" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+      <button onclick="switchTab('integrity')" id="tab-btn-integrity" class="flex items-center gap-2 px-4 py-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 whitespace-nowrap rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
         <i data-lucide="shield-check" class="w-4 h-4"></i> File Integrity & SSH
       </button>
-      <button onclick="switchTab('actions')" id="tab-btn-actions" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+      <button onclick="switchTab('actions')" id="tab-btn-actions" class="flex items-center gap-2 px-4 py-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 whitespace-nowrap rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
         <i data-lucide="zap" class="w-4 h-4"></i> Server Actions & Reboot
       </button>
-      <button onclick="switchTab('incidents')" id="tab-btn-incidents" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+      <button onclick="switchTab('incidents')" id="tab-btn-incidents" class="flex items-center gap-2 px-4 py-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 whitespace-nowrap rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
         <i data-lucide="file-text" class="w-4 h-4"></i> Incident Log
       </button>
-      <button onclick="switchTab('users')" id="tab-btn-users" class="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
+      <button onclick="switchTab('users')" id="tab-btn-users" class="flex items-center gap-2 px-4 py-2 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0 whitespace-nowrap rounded-lg text-slate-400 hover:text-white hover:bg-cardBg transition">
         <i data-lucide="users" class="w-4 h-4"></i> User Management
       </button>
     </nav>
@@ -223,9 +223,9 @@
 
       <!-- Threat IP Table -->
       <div class="bg-cardBg border border-borderDark rounded-xl overflow-hidden shadow">
-        <div class="p-4 border-b border-borderDark flex items-center justify-between">
+        <div class="p-4 border-b border-borderDark flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-bold text-sm text-slate-200">🚨 Top 15 Attacking IP Addresses</h2>
-          <button onclick="autoBanOffenders()" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow transition">
+          <button onclick="autoBanOffenders()" class="inline-flex items-center justify-center px-3 py-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shadow transition">
             🛡️ Auto-Ban Offenders (≥50 attacks)
           </button>
         </div>
@@ -268,7 +268,7 @@
         </p>
 
         <!-- Emergency Auto-Shutdown Switch -->
-        <div class="flex items-center justify-between p-4 bg-slate-900/90 border border-red-900/50 rounded-xl">
+        <div class="flex items-center justify-between gap-3 p-4 bg-slate-900/90 border border-red-900/50 rounded-xl">
           <div class="flex items-center gap-3">
             <span class="text-2xl text-red-400">⚡</span>
             <div>
@@ -276,9 +276,9 @@
               <div class="text-xs text-slate-400">After emailing forensic snapshots, triggers immediate poweroff to safeguard system integrity</div>
             </div>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer">
+          <label class="relative inline-flex items-center justify-center cursor-pointer min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 shrink-0">
             <input type="checkbox" id="toggle-auto-shutdown" class="sr-only peer">
-            <div class="w-14 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-red-600"></div>
+            <div class="relative w-14 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-red-600"></div>
           </label>
         </div>
 
@@ -286,7 +286,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-subCard border border-borderDark p-4 rounded-xl text-xs">
           <div class="space-y-1.5">
             <label class="font-bold text-slate-300">Alert Email Address</label>
-            <input type="email" id="input-alert-email" class="w-full bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="admin@example.com">
+            <input type="email" id="input-alert-email" class="w-full min-h-[44px] sm:min-h-0 bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="admin@example.com">
             <div class="text-[10px] text-slate-400 pt-0.5">Primary email for security summaries</div>
           </div>
 
@@ -296,12 +296,12 @@
               <span id="badge-gotify-status" class="text-[10px] text-emerald-400 font-semibold">✓ Token Active</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <input type="password" id="input-gotify-token" class="w-full bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="Leave blank to keep saved">
-              <button onclick="toggleGotifyTokenVisibility()" class="px-2.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">👁️</button>
+              <input type="password" id="input-gotify-token" class="w-full min-h-[44px] sm:min-h-0 bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="Leave blank to keep saved">
+              <button onclick="toggleGotifyTokenVisibility()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 px-2.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">👁️</button>
             </div>
             <div class="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
               <span>Endpoint: <code class="text-sky-300">gotify.example.com</code></span>
-              <a href="https://gotify.example.com" target="_blank" class="text-sky-400 hover:underline">Open Gotify ↗</a>
+              <a href="https://gotify.example.com" target="_blank" class="inline-flex items-center min-h-[44px] sm:min-h-0 text-sky-400 hover:underline">Open Gotify ↗</a>
             </div>
           </div>
 
@@ -311,8 +311,8 @@
               <span id="badge-smtp-saved" class="text-[10px] text-emerald-400 font-semibold">✓ Password Saved</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <input type="password" id="input-smtp-pass" class="w-full bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="Leave blank to keep saved">
-              <button onclick="togglePasswordVisibility()" class="px-2.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">👁️</button>
+              <input type="password" id="input-smtp-pass" class="w-full min-h-[44px] sm:min-h-0 bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="Leave blank to keep saved">
+              <button onclick="togglePasswordVisibility()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 px-2.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs">👁️</button>
             </div>
             <div class="text-[10px] text-slate-400 pt-0.5">
               <span>Relay: <code class="text-emerald-300">smtp.gmail.com:587 (TLS)</code></span>
@@ -322,16 +322,16 @@
 
         <!-- Buttons Bar -->
         <div class="flex flex-wrap items-center gap-3 pt-1">
-          <button onclick="saveAlertConfig()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition active:scale-95">
+          <button onclick="saveAlertConfig()" class="flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition active:scale-95">
             <i data-lucide="save" class="w-4 h-4"></i> Save Alert Configuration
           </button>
-          <button onclick="testAlertEndpoint('email')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow transition active:scale-95">
+          <button onclick="testAlertEndpoint('email')" class="flex items-center justify-center gap-2 px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow transition active:scale-95">
             <i data-lucide="mail" class="w-4 h-4"></i> Send Test Email
           </button>
-          <button onclick="testAlertEndpoint('gotify')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow transition active:scale-95">
+          <button onclick="testAlertEndpoint('gotify')" class="flex items-center justify-center gap-2 px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow transition active:scale-95">
             <i data-lucide="bell" class="w-4 h-4"></i> Send Test Push (Gotify)
           </button>
-          <button onclick="testAlertEndpoint('all')" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow transition active:scale-95">
+          <button onclick="testAlertEndpoint('all')" class="flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow transition active:scale-95">
             <i data-lucide="zap" class="w-4 h-4"></i> Test All (Email + Gotify Push)
           </button>
         </div>
@@ -354,16 +354,16 @@
         </p>
 
         <div class="flex flex-wrap items-center gap-3">
-          <button onclick="sendRegistrationsSummaryEmail()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow transition active:scale-95">
+          <button onclick="sendRegistrationsSummaryEmail()" class="flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow transition active:scale-95">
             <i data-lucide="send" class="w-4 h-4"></i> Email Registrations Summary Now
           </button>
-          <button onclick="fetchRegisteredUsers()" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition active:scale-95">
+          <button onclick="fetchRegisteredUsers()" class="flex items-center justify-center gap-2 px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition active:scale-95">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh Players Roster
           </button>
         </div>
 
         <!-- Users Table -->
-        <div class="bg-subCard border border-borderDark rounded-xl overflow-hidden shadow">
+        <div class="bg-subCard border border-borderDark rounded-xl overflow-x-auto shadow">
           <table class="w-full text-left text-xs">
             <thead class="bg-slate-900/80 text-slate-400 font-semibold border-b border-borderDark">
               <tr>
@@ -393,11 +393,11 @@
             <span class="text-xl">🛡️</span>
             <h2 class="text-base font-bold text-white">File Integrity Monitoring (FIM) & Intrusion Lockdown</h2>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span id="badge-fim-count" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
               3,139 Watched Files
             </span>
-            <button onclick="rebaselineFim()" class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition active:scale-95">
+            <button onclick="rebaselineFim()" class="flex items-center justify-center gap-1.5 px-3 py-1 min-h-[44px] sm:min-h-0 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition active:scale-95">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Rebaseline Hashes
             </button>
           </div>
@@ -417,7 +417,7 @@
 
       <!-- Active SSH Sessions Table -->
       <div class="bg-cardBg border border-borderDark rounded-xl overflow-hidden shadow">
-        <div class="p-4 border-b border-borderDark flex items-center justify-between">
+        <div class="p-4 border-b border-borderDark flex flex-wrap items-center justify-between gap-2">
           <h3 class="font-bold text-sm text-white flex items-center gap-2">
             <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i> Active SSH Sessions
           </h3>
@@ -448,7 +448,7 @@
           <h3 class="font-bold text-sm text-white flex items-center gap-2">
             <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i> Recent Integrity & Tamper Events
           </h3>
-          <button onclick="fetchIntegrityStatus()" class="p-1 rounded hover:bg-slate-700 text-slate-300">
+          <button onclick="fetchIntegrityStatus()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1 rounded hover:bg-slate-700 text-slate-300">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -467,7 +467,7 @@
             <h3 class="font-bold text-sm text-white mb-1">🔄 Reboot Linux VPS</h3>
             <p class="text-xs text-slate-400 mb-4">Gracefully dispatches system reboot with sentinel safeguard timeout.</p>
           </div>
-          <button onclick="promptReboot()" class="w-full py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shadow transition">
+          <button onclick="promptReboot()" class="w-full py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shadow transition">
             Reboot Server
           </button>
         </div>
@@ -476,7 +476,7 @@
             <h3 class="font-bold text-sm text-white mb-1">🌐 Restart Web Stack</h3>
             <p class="text-xs text-slate-400 mb-4">Restarts Caddy HTTP/3 web server and PHP 8.3-FPM service daemons.</p>
           </div>
-          <button onclick="triggerServiceAction('restart_web')" class="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow transition">
+          <button onclick="triggerServiceAction('restart_web')" class="w-full py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow transition">
             Restart Caddy & PHP
           </button>
         </div>
@@ -485,7 +485,7 @@
             <h3 class="font-bold text-sm text-white mb-1">🗄️ Restart MariaDB Database</h3>
             <p class="text-xs text-slate-400 mb-4">Flushes InnoDB engine buffers and safely restarts MariaDB 10.11.</p>
           </div>
-          <button onclick="triggerServiceAction('restart_db')" class="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow transition">
+          <button onclick="triggerServiceAction('restart_db')" class="w-full py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow transition">
             Restart MariaDB
           </button>
         </div>
@@ -522,31 +522,31 @@
                 Connects directly to your VPS provider's physical hypervisor display. Works even if the Linux operating system firewall (UFW/Fail2ban) has completely locked out your IP or SSH daemon has stopped.
               </p>
               <div class="bg-cardBg border border-borderDark rounded-lg p-3 space-y-2">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-slate-400 font-semibold">Address:</span>
-                  <div class="flex items-center gap-2">
-                    <code id="vnc-card-host" class="text-sky-400 font-mono font-bold">198.51.100.10:5900</code>
-                    <button onclick="copyToClipboard(VNC_ENDPOINT, this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <code id="vnc-card-host" class="text-sky-400 font-mono font-bold break-all">198.51.100.10:5900</code>
+                    <button onclick="copyToClipboard(VNC_ENDPOINT, this)" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
                   </div>
                 </div>
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-slate-400 font-semibold">Password:</span>
-                  <div class="flex items-center gap-2">
-                    <code class="text-emerald-400 font-mono font-bold">CHANGE_ME_VNC_PASSWORD</code>
-                    <button onclick="copyToClipboard('CHANGE_ME_VNC_PASSWORD', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <code class="text-emerald-400 font-mono font-bold break-all">CHANGE_ME_VNC_PASSWORD</code>
+                    <button onclick="copyToClipboard('CHANGE_ME_VNC_PASSWORD', this)" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
                   </div>
                 </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                   <span>Client App:</span>
-                  <code class="text-slate-300">C:\Program Files\TigerVNC\vncviewer.exe</code>
+                  <code class="text-slate-300 break-all">C:\Program Files\TigerVNC\vncviewer.exe</code>
                 </div>
               </div>
             </div>
             <div class="flex items-center gap-2 pt-2">
-              <button onclick="openVncConsole()" class="flex-1 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition active:scale-95">
+              <button onclick="openVncConsole()" class="flex-1 py-2.5 min-h-[44px] sm:min-h-0 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition active:scale-95">
                 <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC (1-Click Auto-Login)
               </button>
-              <button onclick="showVncModal()" class="px-3 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition" title="View Connection Details">
+              <button onclick="showVncModal()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 px-3 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition" title="View Connection Details">
                 <i data-lucide="info" class="w-4 h-4"></i>
               </button>
             </div>
@@ -567,28 +567,28 @@
                 Connects through standard OpenSSH daemon with key-based authentication for root and admin.
               </p>
               <div id="ssh-command-box" class="bg-cardBg border border-borderDark rounded-lg p-3 space-y-2 transition-all duration-300">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-slate-400 font-semibold">SSH Target:</span>
-                  <div class="flex items-center gap-2">
-                    <code class="text-sky-400 font-mono font-bold">ssh vps</code>
-                    <button onclick="copyToClipboard('ssh vps', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <code class="text-sky-400 font-mono font-bold break-all">ssh vps</code>
+                    <button onclick="copyToClipboard('ssh vps', this)" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
                   </div>
                 </div>
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-slate-400 font-semibold">Direct Target:</span>
-                  <div class="flex items-center gap-2">
-                    <code class="text-slate-300 font-mono">root@192.0.2.10</code>
-                    <button onclick="copyToClipboard('ssh root@192.0.2.10', this)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <code class="text-slate-300 font-mono break-all">root@192.0.2.10</code>
+                    <button onclick="copyToClipboard('ssh root@192.0.2.10', this)" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition text-[11px]">Copy</button>
                   </div>
                 </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                   <span>Fallback User:</span>
-                  <code class="text-emerald-400">admin@192.0.2.10</code>
+                  <code class="text-emerald-400 break-all">admin@192.0.2.10</code>
                 </div>
               </div>
             </div>
             <div class="pt-2">
-              <button onclick="openTerminalTab()" class="w-full py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition active:scale-95">
+              <button onclick="openTerminalTab()" class="w-full py-2.5 min-h-[44px] sm:min-h-0 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition active:scale-95">
                 <i data-lucide="terminal" class="w-4 h-4"></i> Open Terminal Session
               </button>
             </div>
@@ -610,7 +610,7 @@
               <p class="text-xs text-slate-400">All historical outages, critical alerts, and recovery events recorded by Sentinel daemon</p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span id="badge-incidents-count" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800">
               Loading Events...
             </span>
@@ -623,25 +623,25 @@
         <!-- Filter & Search Toolbar -->
         <div class="flex flex-wrap items-center justify-between gap-3 bg-subCard p-3 rounded-xl border border-borderDark text-xs">
           <!-- Filters -->
-          <div class="flex items-center gap-1.5">
-            <button onclick="setIncidentFilter('all')" id="filter-btn-all" class="px-3 py-1 rounded text-xs font-bold bg-sky-600 text-white shadow">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setIncidentFilter('all')" id="filter-btn-all" class="px-3 py-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded text-xs font-bold bg-sky-600 text-white shadow">
               All Events
             </button>
-            <button onclick="setIncidentFilter('alerts')" id="filter-btn-alerts" class="px-3 py-1 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300">
+            <button onclick="setIncidentFilter('alerts')" id="filter-btn-alerts" class="px-3 py-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300">
               🚨 Outages & Alerts Only
             </button>
-            <button onclick="setIncidentFilter('recoveries')" id="filter-btn-recoveries" class="px-3 py-1 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300">
+            <button onclick="setIncidentFilter('recoveries')" id="filter-btn-recoveries" class="px-3 py-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300">
               ✅ Recoveries Only
             </button>
           </div>
 
           <!-- Search & Actions -->
-          <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-            <input type="text" id="incident-search" oninput="renderIncidents()" placeholder="🔍 Filter incidents..." class="bg-cardBg border border-borderDark rounded-lg px-3 py-1 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 w-44">
-            <button onclick="fetchIncidents()" class="flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold" title="Refresh Log">
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto flex-1 sm:flex-initial sm:justify-end">
+            <input type="text" id="incident-search" oninput="renderIncidents()" placeholder="🔍 Filter incidents..." class="bg-cardBg border border-borderDark rounded-lg px-3 py-1 min-h-[44px] sm:min-h-0 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 w-full sm:w-44">
+            <button onclick="fetchIncidents()" class="flex items-center justify-center gap-1 px-3 py-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold" title="Refresh Log">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
             </button>
-            <button onclick="exportIncidentsLog()" class="flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-400 font-semibold" title="Download Log">
+            <button onclick="exportIncidentsLog()" class="flex items-center justify-center gap-1 px-3 py-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-400 font-semibold" title="Download Log">
               <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
             </button>
           </div>
@@ -682,7 +682,7 @@
             <span id="users-stat-apps" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
               📦 20 Apps Deployed
             </span>
-            <button onclick="assignAllAppsToEveryone()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg transition active:scale-95">
+            <button onclick="assignAllAppsToEveryone()" class="flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg transition active:scale-95">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Assign All Apps to Everyone
             </button>
           </div>
@@ -711,16 +711,16 @@
       </div>
 
       <!-- Focused User Management Widget with User Pulldown -->
-      <div class="bg-cardBg border border-borderDark rounded-2xl p-6 shadow-xl space-y-6">
+      <div class="bg-cardBg border border-borderDark rounded-2xl p-4 sm:p-6 shadow-xl space-y-6">
         
         <!-- User Selection & Global Controls Bar -->
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-borderDark pb-5">
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3 w-full max-w-full min-w-0 sm:w-auto">
             <span class="text-xs uppercase font-black text-slate-400 tracking-wider flex items-center gap-1.5">
               <i data-lucide="user-check" class="w-4 h-4 text-sky-400"></i> Select User:
             </span>
-            <div class="relative">
-              <select id="user-selector" onchange="onUserSelectChange(this.value)" class="appearance-none bg-subCard border-2 border-sky-500/60 hover:border-sky-400 focus:border-sky-400 rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-white shadow-lg focus:outline-none focus:ring-2 focus:ring-sky-500/50 cursor-pointer min-w-[320px]">
+            <div class="relative w-full max-w-full min-w-0 sm:w-auto">
+              <select id="user-selector" onchange="onUserSelectChange(this.value)" class="appearance-none bg-subCard border-2 border-sky-500/60 hover:border-sky-400 focus:border-sky-400 rounded-xl px-4 py-2.5 pr-10 min-h-[44px] sm:min-h-0 text-sm font-bold text-white shadow-lg focus:outline-none focus:ring-2 focus:ring-sky-500/50 cursor-pointer w-full max-w-full min-w-0 sm:w-auto sm:min-w-[320px] truncate">
                 <option value="">Loading users...</option>
               </select>
               <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-sky-400">
@@ -730,13 +730,13 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="fetchRegisteredUsersAndApps()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95" title="Refresh Users & Permissions">
+            <button onclick="fetchRegisteredUsersAndApps()" class="flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold shadow transition active:scale-95" title="Refresh Users & Permissions">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
             </button>
-            <button onclick="sendRegistrationsSummaryEmail()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sky-300 text-xs font-semibold shadow transition active:scale-95" title="Send Summary to Admin Email">
+            <button onclick="sendRegistrationsSummaryEmail()" class="flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-slate-700 hover:bg-slate-600 text-sky-300 text-xs font-semibold shadow transition active:scale-95" title="Send Summary to Admin Email">
               <i data-lucide="mail" class="w-3.5 h-3.5"></i> Email Roster
             </button>
-            <button onclick="assignAllAppsToEveryone()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg transition active:scale-95" title="Assign all apps to all users">
+            <button onclick="assignAllAppsToEveryone()" class="flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg transition active:scale-95" title="Assign all apps to all users">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Assign All to Everyone
             </button>
           </div>
@@ -761,24 +761,24 @@
     <div class="bg-cardBg border border-borderDark rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       
       <!-- Modal Header -->
-      <div class="p-4 border-b border-borderDark flex items-center justify-between bg-subCard">
-        <div class="flex items-center gap-3">
+      <div class="p-4 border-b border-borderDark flex flex-wrap items-center justify-between gap-2 bg-subCard">
+        <div class="flex flex-wrap items-center gap-3">
           <h2 id="modal-title" class="text-base font-bold text-white flex items-center gap-2">
             <span>⚡</span> Resource Consumption Inspector
           </h2>
           <!-- Tab switchers inside modal -->
-          <div class="flex items-center gap-1.5 ml-2" role="group" aria-label="Resource categories">
-            <button onclick="openBreakdown('cpu')" id="modal-btn-cpu" aria-pressed="true" class="px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">CPU</button>
-            <button onclick="openBreakdown('ram')" id="modal-btn-ram" aria-pressed="false" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">RAM</button>
-            <button onclick="openBreakdown('disk')" id="modal-btn-disk" aria-pressed="false" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Disk</button>
-            <button onclick="openBreakdown('system')" id="modal-btn-system" aria-pressed="false" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">System</button>
+          <div class="flex flex-wrap items-center gap-1.5 sm:ml-2" role="group" aria-label="Resource categories">
+            <button onclick="openBreakdown('cpu')" id="modal-btn-cpu" aria-pressed="true" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">CPU</button>
+            <button onclick="openBreakdown('ram')" id="modal-btn-ram" aria-pressed="false" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">RAM</button>
+            <button onclick="openBreakdown('disk')" id="modal-btn-disk" aria-pressed="false" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Disk</button>
+            <button onclick="openBreakdown('system')" id="modal-btn-system" aria-pressed="false" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">System</button>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="refreshModalBreakdown()" aria-label="Refresh breakdown" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" title="Refresh">
+          <button onclick="refreshModalBreakdown()" aria-label="Refresh breakdown" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" title="Refresh">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
-          <button onclick="closeModalBreakdown()" data-modal-close aria-label="Close modal" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-subCard">
+          <button onclick="closeModalBreakdown()" data-modal-close aria-label="Close modal" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-subCard">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
@@ -793,11 +793,11 @@
       </div>
 
       <!-- Modal Footer -->
-      <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs text-slate-400">
+      <div class="p-3 border-t border-borderDark bg-subCard flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
         <span>Linux VPS (192.0.2.10) Live Subsystem</span>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           <span class="text-slate-400">Press Esc or click outside to close</span>
-          <button onclick="closeModalBreakdown()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
+          <button onclick="closeModalBreakdown()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
             Close
           </button>
         </div>
@@ -813,7 +813,7 @@
         <h2 id="modal-ip-title" class="font-bold text-white flex items-center gap-2">
           <i data-lucide="crosshair" class="w-4 h-4 text-red-400"></i> Forensic Profile: <span id="modal-ip-addr" class="text-sky-400 font-mono">--</span>
         </h2>
-        <button onclick="closeIpModal()" data-modal-close aria-label="Close modal" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-subCard">
+        <button onclick="closeIpModal()" data-modal-close aria-label="Close modal" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-subCard">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -822,7 +822,7 @@
       </div>
       <div class="p-3 border-t border-borderDark bg-subCard flex items-center justify-between text-xs">
         <div id="modal-ip-actions" class="flex items-center gap-2"></div>
-        <button onclick="closeIpModal()" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Close</button>
+        <button onclick="closeIpModal()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Close</button>
       </div>
     </div>
   </div>
@@ -843,10 +843,10 @@
         <div class="text-amber-400">⚠️ All active SSH sessions and connections will be disconnected.</div>
       </div>
       <div class="flex items-center justify-end gap-3 pt-2">
-        <button onclick="closeRebootModal()" data-modal-close class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/80">
+        <button onclick="closeRebootModal()" data-modal-close class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400/80">
           Cancel
         </button>
-        <button onclick="confirmExecuteReboot()" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
+        <button onclick="confirmExecuteReboot()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
           Yes, Reboot Server
         </button>
       </div>
@@ -866,7 +866,7 @@
             <p class="text-xs text-slate-400">Direct hypervisor hardware console (vps-node-01)</p>
           </div>
         </div>
-        <button onclick="closeVncModal()" data-modal-close aria-label="Close modal" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-cardBg">
+        <button onclick="closeVncModal()" data-modal-close aria-label="Close modal" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition focus:outline-none focus:ring-2 focus:ring-sky-400/80 focus:ring-offset-2 focus:ring-offset-cardBg">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -882,27 +882,27 @@
 
       <!-- Credentials Box -->
       <div class="space-y-3 text-xs">
-        <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex items-center justify-between">
+        <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Host / Port</span>
             <code id="vnc-host-txt" class="text-sky-400 font-mono font-bold text-sm">198.51.100.10:5900</code>
           </div>
-          <button onclick="copyToClipboard(VNC_ENDPOINT, this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+          <button onclick="copyToClipboard(VNC_ENDPOINT, this)" class="inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold transition">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
           </button>
         </div>
 
-        <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex items-center justify-between">
+        <div class="bg-subCard border border-borderDark rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <span class="text-slate-400 block text-[11px] uppercase font-bold tracking-wider mb-0.5">VNC Password</span>
             <div class="flex items-center gap-2">
               <span id="vnc-pwd-txt" class="text-emerald-400 font-mono font-bold text-sm tracking-wider">•••••••••••</span>
-              <button onclick="toggleVncPasswordVisibility()" class="text-slate-400 hover:text-white transition">
+              <button onclick="toggleVncPasswordVisibility()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-slate-400 hover:text-white transition">
                 <i id="vnc-eye-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </div>
-          <button onclick="copyToClipboard('CHANGE_ME_VNC_PASSWORD', this)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+          <button onclick="copyToClipboard('CHANGE_ME_VNC_PASSWORD', this)" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Password
           </button>
         </div>
@@ -915,10 +915,10 @@
 
       <!-- Action Footer -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <button onclick="closeVncModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">
+        <button onclick="closeVncModal()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">
           Close
         </button>
-        <button onclick="launchVncFromModal()" id="btn-launch-vnc-modal" class="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg shadow-amber-600/30 transition active:scale-95">
+        <button onclick="launchVncFromModal()" id="btn-launch-vnc-modal" class="flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] sm:min-h-0 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg shadow-amber-600/30 transition active:scale-95">
           <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC (1-Click Auto-Login)
         </button>
       </div>
@@ -1332,7 +1332,7 @@
               <div class="text-xs text-amber-300">Out-of-band VPS TigerVNC Console is ready to rescue the host directly.</div>
             </div>
           </div>
-          <button onclick="openVncConsole()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
+          <button onclick="openVncConsole()" class="flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
             <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (${escHtml(VNC_ENDPOINT)})
           </button>
         </div>
@@ -1455,22 +1455,22 @@
         // Render Cards
         const container = document.getElementById('monitors-list');
         container.innerHTML = data.monitors.map(m => `
-          <div class="bg-cardBg border border-borderDark rounded-xl p-4 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-3">
-              <span class="w-3 h-3 rounded-full ${m.is_up ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]' : 'bg-red-500 animate-ping'}"></span>
-              <div>
-                <div class="font-bold text-sm text-white">${m.name}</div>
-                <div class="text-xs text-slate-400">[${m.type.toUpperCase()}] ${m.target}</div>
+          <div class="bg-cardBg border border-borderDark rounded-xl p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-3 h-3 shrink-0 rounded-full ${m.is_up ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]' : 'bg-red-500 animate-ping'}"></span>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-white truncate">${m.name}</div>
+                <div class="text-xs text-slate-400 break-all">[${m.type.toUpperCase()}] ${m.target}</div>
               </div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 shrink-0">
               <div class="text-right">
                 <span class="inline-block px-2 py-0.5 rounded text-xs font-bold ${m.is_up ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-red-950 text-red-400 border border-red-800'}">
                   ${m.is_up ? `${m.latency_ms} ms` : 'DOWN'}
                 </span>
                 <div class="text-[11px] text-slate-400 mt-0.5">${m.message}</div>
               </div>
-              ${m.type === 'http' ? `<a href="${m.target}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-400 text-xs font-semibold">🌐 Open</a>` : ''}
+              ${m.type === 'http' ? `<a href="${m.target}" target="_blank" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-400 text-xs font-semibold whitespace-nowrap">🌐 Open</a>` : ''}
             </div>
           </div>
         `).join('');
@@ -1499,9 +1499,9 @@
         const btn = document.getElementById(`filter-btn-${f}`);
         if (btn) {
           if (f === filter) {
-            btn.className = "px-3 py-1 rounded text-xs font-bold bg-sky-600 text-white shadow";
+            btn.className = "px-3 py-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded text-xs font-bold bg-sky-600 text-white shadow";
           } else {
-            btn.className = "px-3 py-1 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300";
+            btn.className = "px-3 py-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-300";
           }
         }
       });
@@ -1623,13 +1623,13 @@
                 ${ip.is_banned ? 'BANNED' : 'MONITORED'}
               </span>
             </td>
-            <td class="px-4 py-3 text-right">
-              <button onclick="inspectIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-sky-400 font-semibold mr-1.5">
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button onclick="inspectIp('${ip.ip}')" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-sky-400 font-semibold mr-1.5">
                 Inspect
               </button>
               ${ip.is_banned 
-                ? `<button onclick="unbanIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-emerald-700 text-emerald-400">Unban</button>`
-                : `<button onclick="banIp('${ip.ip}')" class="px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-semibold">Ban</button>`
+                ? `<button onclick="unbanIp('${ip.ip}')" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-1 rounded bg-slate-700 hover:bg-emerald-700 text-emerald-400">Unban</button>`
+                : `<button onclick="banIp('${ip.ip}')" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-semibold">Ban</button>`
               }
             </td>
           </tr>
@@ -1652,9 +1652,9 @@
         const isActive = t === type;
         b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         if (isActive) {
-          b.className = "px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400";
+          b.className = "inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400";
         } else {
-          b.className = "px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400";
+          b.className = "inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded text-xs font-semibold bg-slate-700 text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400";
         }
       });
 
@@ -1982,11 +1982,11 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       if (isBanned) {
-        btn.className = 'px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold transition';
+        btn.className = 'inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold transition';
         btn.textContent = 'Unban IP';
         btn.addEventListener('click', () => unbanIp(ip));
       } else {
-        btn.className = 'px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-white font-bold transition';
+        btn.className = 'inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-white font-bold transition';
         btn.textContent = 'Ban IP';
         btn.addEventListener('click', () => banIp(ip));
       }
@@ -2268,7 +2268,7 @@
             <div class="text-center py-8 px-4 bg-red-950/30 border border-red-800/50 rounded-xl text-red-300 space-y-2">
               <div class="font-bold text-sm">Failed to load users & permissions: ${escapeHtml(err.message)}</div>
               <p class="text-xs text-slate-400">Endpoint /api/registered-users could not be reached.</p>
-              <button onclick="fetchRegisteredUsersAndApps()" class="mt-2 px-3 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold">
+              <button onclick="fetchRegisteredUsersAndApps()" class="mt-2 inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-3 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold">
                 Retry Now
               </button>
             </div>
@@ -2357,25 +2357,25 @@
 
       container.innerHTML = `
         <!-- User Profile Card -->
-        <div class="bg-subCard border ${isBanned ? 'border-red-800/80 bg-red-950/20' : 'border-borderDark'} rounded-2xl p-5 shadow space-y-4">
+        <div class="bg-subCard border ${isBanned ? 'border-red-800/80 bg-red-950/20' : 'border-borderDark'} rounded-2xl p-4 sm:p-5 shadow space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center gap-3.5">
+            <div class="flex items-center gap-3.5 min-w-0 max-w-full">
               <div class="w-14 h-14 rounded-2xl ${isAdmin ? 'bg-purple-950 border-purple-700 text-purple-300' : (isBanned ? 'bg-red-950 border-red-700 text-red-300' : 'bg-slate-800 border-slate-700 text-sky-400')} border-2 flex items-center justify-center text-2xl font-bold shrink-0 shadow-lg">
                 ${isAdmin ? '👑' : (isBanned ? '🚫' : (u.gamertag ? u.gamertag[0].toUpperCase() : '👤'))}
               </div>
-              <div>
+              <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2.5">
-                  <h3 class="text-lg font-bold text-white">${escapeHtml(u.gamertag)}</h3>
+                  <h3 class="text-lg font-bold text-white break-all sm:break-normal">${escapeHtml(u.gamertag)}</h3>
                   ${isAdmin ? '<span class="text-[11px] uppercase font-bold text-purple-300 bg-purple-950/90 border border-purple-700 px-2.5 py-0.5 rounded-full shadow">👑 Administrator</span>' : ''}
                   ${isBanned ? '<span class="text-[11px] uppercase font-bold text-red-300 bg-red-950/90 border border-red-700 px-2.5 py-0.5 rounded-full shadow">🚫 Account Suspended</span>' : '<span class="text-[11px] uppercase font-bold text-emerald-300 bg-emerald-950/90 border border-emerald-700 px-2.5 py-0.5 rounded-full shadow">✅ Active Account</span>'}
                   <span class="text-[11px] font-semibold text-slate-400 bg-cardBg border border-borderDark px-2.5 py-0.5 rounded-full">
                     ID #${u.id}
                   </span>
                 </div>
-                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400 mt-1.5">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1.5">
                   <span><i class="fa-solid fa-id-card text-slate-500 mr-1"></i>${escapeHtml(u.real_name || 'No Real Name')}</span>
                   <span>&bull;</span>
-                  <span class="font-mono text-sky-400"><i class="fa-solid fa-envelope text-slate-500 mr-1"></i>${escapeHtml(u.email)}</span>
+                  <span class="font-mono text-sky-400 break-all"><i class="fa-solid fa-envelope text-slate-500 mr-1"></i>${escapeHtml(u.email)}</span>
                   <span>&bull;</span>
                   <span><i class="fa-solid fa-calendar-day text-slate-500 mr-1"></i>Joined: ${u.created_at || 'Recently'}</span>
                 </div>
@@ -2385,13 +2385,13 @@
             <!-- Quick Action Buttons for User -->
             <div class="flex flex-wrap items-center gap-2">
               ${!isAdmin ? `
-                <button onclick="assignAllAppsToUser(${u.id})" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md transition active:scale-95" title="Grant access to all 20 applications">
+                <button onclick="assignAllAppsToUser(${u.id})" class="flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md transition active:scale-95" title="Grant access to all 20 applications">
                   <i class="fa-solid fa-bolt text-amber-300"></i> Assign All (${totalAppsCount})
                 </button>
-                <button onclick="resetUserToDefault(${u.id})" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold shadow transition active:scale-95" title="Reset to WebApp default only">
+                <button onclick="resetUserToDefault(${u.id})" class="flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold shadow transition active:scale-95" title="Reset to WebApp default only">
                   <i class="fa-solid fa-rotate-left"></i> Reset Default
                 </button>
-                <button onclick="toggleUserBan(${u.id}, ${isBanned}, '${escapeHtml(u.gamertag)}')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl ${isBanned ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-red-900/80 hover:bg-red-800 text-red-200 border border-red-700'} text-xs font-semibold shadow transition active:scale-95">
+                <button onclick="toggleUserBan(${u.id}, ${isBanned}, '${escapeHtml(u.gamertag)}')" class="flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-xl ${isBanned ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : 'bg-red-900/80 hover:bg-red-800 text-red-200 border border-red-700'} text-xs font-semibold shadow transition active:scale-95">
                   <i class="fa-solid ${isBanned ? 'fa-check' : 'fa-ban'}"></i> ${isBanned ? 'Unban User' : 'Ban User'}
                 </button>
               ` : `
@@ -2414,7 +2414,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           
           <!-- Column 1 / Zone: ASSIGNED APPLICATIONS (In User Access) -->
-          <div class="bg-subCard border border-borderDark rounded-2xl p-5 shadow space-y-3 flex flex-col">
+          <div class="bg-subCard border border-borderDark rounded-2xl p-3.5 sm:p-5 shadow space-y-3 flex flex-col">
             <div class="flex items-center justify-between border-b border-borderDark pb-3">
               <div>
                 <h4 class="text-sm font-bold text-white flex items-center gap-2">
@@ -2432,7 +2432,7 @@
                  ondragover="onZoneDragOver(event, 'assigned')" 
                  ondragleave="onZoneDragLeave(event, 'assigned')" 
                  ondrop="onZoneDrop(event, 'assigned', ${u.id})"
-                 class="border-2 border-dashed border-slate-700 hover:border-emerald-500/80 rounded-xl p-4 min-h-[240px] bg-cardBg/70 flex flex-wrap content-start gap-2.5 transition-all duration-200">
+                 class="border-2 border-dashed border-slate-700 hover:border-emerald-500/80 rounded-xl p-3 sm:p-4 min-h-[240px] bg-cardBg/70 flex flex-wrap content-start gap-2.5 transition-all duration-200">
               
               ${assignedApps.length === 0 ? `
                 <div class="w-full text-center py-10 text-slate-500 text-xs">
@@ -2445,17 +2445,17 @@
                   <div draggable="true"
                        ondragstart="onAppChipDragStart(event, '${app.id}', 'assigned')"
                        title="Drag out to Available to revoke access"
-                       class="flex items-center gap-2 px-3 py-2 rounded-xl ${theme.bg} border ${theme.border} hover:border-sky-400 text-xs font-semibold cursor-grab active:cursor-grabbing hover:scale-105 transition-all select-none shadow group">
+                       class="flex items-center gap-2 max-w-full px-3 py-2 rounded-xl ${theme.bg} border ${theme.border} hover:border-sky-400 text-xs font-semibold cursor-grab active:cursor-grabbing hover:scale-105 transition-all select-none shadow group">
                     <i class="fa-solid fa-grip-vertical text-slate-500 group-hover:text-slate-300 text-[10px]"></i>
                     <i class="${app.icon} ${theme.text} text-sm"></i>
-                    <span class="text-white">${escapeHtml(app.name)}</span>
+                    <span class="text-white truncate">${escapeHtml(app.name)}</span>
                     ${isDefault ? `
                       <span class="text-[9px] uppercase font-bold text-cyan-300 bg-cyan-900/60 px-1.5 py-0.5 rounded border border-cyan-700/60" title="WebApp is granted by default to all users">
                         DEFAULT
                       </span>
                     ` : `
                       <button onclick="revokeAppFromUser(${u.id}, '${app.id}')" 
-                              class="text-slate-400 hover:text-red-400 p-0.5 ml-1 transition" 
+                              class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 rounded-lg bg-red-950/40 sm:bg-transparent border border-red-800/40 sm:border-0 text-red-300 sm:text-slate-400 hover:text-red-400 sm:p-0.5 ml-1 transition" 
                               title="Revoke access">
                         <i class="fa-solid fa-xmark text-xs"></i>
                       </button>
@@ -2472,7 +2472,7 @@
           </div>
 
           <!-- Column 2 / Zone: AVAILABLE APPLICATIONS (Palette / Out of Access) -->
-          <div class="bg-subCard border border-borderDark rounded-2xl p-5 shadow space-y-3 flex flex-col">
+          <div class="bg-subCard border border-borderDark rounded-2xl p-3.5 sm:p-5 shadow space-y-3 flex flex-col">
             <div class="flex items-center justify-between border-b border-borderDark pb-3">
               <div>
                 <h4 class="text-sm font-bold text-white flex items-center gap-2">
@@ -2490,7 +2490,7 @@
                  ondragover="onZoneDragOver(event, 'available')" 
                  ondragleave="onZoneDragLeave(event, 'available')" 
                  ondrop="onZoneDrop(event, 'available', ${u.id})"
-                 class="border-2 border-dashed border-slate-700 hover:border-sky-500/80 rounded-xl p-4 min-h-[240px] bg-cardBg/70 flex flex-wrap content-start gap-2.5 transition-all duration-200">
+                 class="border-2 border-dashed border-slate-700 hover:border-sky-500/80 rounded-xl p-3 sm:p-4 min-h-[240px] bg-cardBg/70 flex flex-wrap content-start gap-2.5 transition-all duration-200">
               
               ${availableApps.length === 0 ? `
                 <div class="w-full text-center py-10 text-emerald-400 text-xs font-semibold">
@@ -2502,12 +2502,12 @@
                   <div draggable="true"
                        ondragstart="onAppChipDragStart(event, '${app.id}', 'available')"
                        title="Drag into Assigned or click + to grant access"
-                       class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-sky-400 text-xs font-semibold cursor-grab active:cursor-grabbing hover:scale-105 transition-all select-none shadow group">
+                       class="flex items-center gap-2 max-w-full px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-sky-400 text-xs font-semibold cursor-grab active:cursor-grabbing hover:scale-105 transition-all select-none shadow group">
                     <i class="fa-solid fa-grip-vertical text-slate-500 group-hover:text-slate-300 text-[10px]"></i>
                     <i class="${app.icon} ${theme.text} text-sm"></i>
-                    <span class="text-slate-300 group-hover:text-white">${escapeHtml(app.name)}</span>
+                    <span class="text-slate-300 group-hover:text-white truncate">${escapeHtml(app.name)}</span>
                     <button onclick="grantAppToUser(${u.id}, '${app.id}')" 
-                            class="text-sky-400 hover:text-sky-300 bg-sky-950/80 hover:bg-sky-900 px-1.5 py-0.5 rounded text-[10px] font-bold border border-sky-800 transition ml-1" 
+                            class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 shrink-0 text-sky-400 hover:text-sky-300 bg-sky-950/80 hover:bg-sky-900 px-3 sm:px-1.5 py-0.5 rounded-lg sm:rounded text-xs sm:text-[10px] font-bold border border-sky-800 transition ml-1" 
                             title="Quick Grant">
                       <i class="fa-solid fa-plus mr-0.5"></i> Add
                     </button>
@@ -2758,9 +2758,9 @@
                   <td class="px-4 py-2 text-slate-400">${s.tty || 'pts/0'}</td>
                   <td class="px-4 py-2 text-slate-400">${s.pid}</td>
                   <td class="px-4 py-2 text-slate-400 font-sans">${s.login_time || 'Active'}</td>
-                  <td class="px-4 py-2 text-right font-sans">
-                    ${!isTrusted ? `<button onclick="trustIp('${s.ip}')" class="px-2 py-1 rounded bg-slate-700 hover:bg-emerald-700 text-emerald-400 font-semibold text-[11px] mr-1">Trust IP</button>` : ''}
-                    <button onclick="killSession('${s.pid}')" class="px-2 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-semibold text-[11px]">Kill Session</button>
+                  <td class="px-4 py-2 text-right font-sans whitespace-nowrap">
+                    ${!isTrusted ? `<button onclick="trustIp('${s.ip}')" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2 py-1 rounded bg-slate-700 hover:bg-emerald-700 text-emerald-400 font-semibold text-[11px] mr-1">Trust IP</button>` : ''}
+                    <button onclick="killSession('${s.pid}')" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-2 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-semibold text-[11px]">Kill Session</button>
                   </td>
                 </tr>
               `;
