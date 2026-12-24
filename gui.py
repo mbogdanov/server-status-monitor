@@ -6,7 +6,9 @@ and alerting preferences.
 """
 
 from datetime import datetime
+import json
 import os
+import queue
 import subprocess
 import threading
 import tkinter as tk
@@ -232,6 +234,10 @@ class IpThreatInspectorDialog(ctk.CTkToplevel):
         self.remote_ops = remote_ops
         self.on_action_callback = on_action_callback
         self.intel_data: Optional[Dict[str, Any]] = None
+        self._ui_queue: queue.Queue = queue.Queue()
+        self._ui_queue_after_id: Optional[str] = None
+        self._is_closing: bool = False
+        self._ban_in_flight: bool = False
 
         self.title(f"🔍 Threat Intelligence & Route Trace — {self.ip}")
         self.geometry("780x820")
@@ -265,7 +271,58 @@ class IpThreatInspectorDialog(ctk.CTkToplevel):
         self.lbl_loading.pack(pady=50)
 
         self._build_footer()
+        self._drain_ui_queue()
         self._fetch_intel_async()
+
+    def _widget_alive(self) -> bool:
+        if self._is_closing:
+            return False
+        try:
+            return bool(self.winfo_exists())
+        except Exception:
+            return False
+
+    def _enqueue_ui_callback(self, callback: Callable[[], None]) -> None:
+        if not self._is_closing:
+            self._ui_queue.put(callback)
+
+    def _drain_ui_queue(self) -> None:
+        if self._ui_queue_after_id is not None:
+            try:
+                self.after_cancel(self._ui_queue_after_id)
+            except Exception:
+                pass
+            self._ui_queue_after_id = None
+        if not self._widget_alive():
+            return
+        while True:
+            try:
+                callback = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            if not self._widget_alive():
+                break
+            try:
+                callback()
+            except tk.TclError:
+                pass
+            except Exception:
+                pass
+        if self._widget_alive():
+            try:
+                self._ui_queue_after_id = self.after(50, self._drain_ui_queue)
+            except Exception:
+                pass
+
+    def destroy(self):
+        self._is_closing = True
+        if self._ui_queue_after_id is not None:
+            try:
+                self.after_cancel(self._ui_queue_after_id)
+            except Exception:
+                pass
+            self._ui_queue_after_id = None
+        super().destroy()
 
     def _build_top_header(self):
         hdr = ctk.CTkFrame(self, fg_color="#1e293b", corner_radius=10)
@@ -333,12 +390,20 @@ class IpThreatInspectorDialog(ctk.CTkToplevel):
     def _fetch_intel_async(self):
         def _worker():
             info = self.remote_ops.get_ip_info(self.ip)
-            self.intel_data = info
-            self.after(0, self._render_intel)
+            self._enqueue_ui_callback(lambda data=info: self._render_intel(data))
         threading.Thread(target=_worker, daemon=True).start()
 
-    def _render_intel(self):
-        self.lbl_loading.destroy()
+    def _render_intel(self, info: Optional[Dict[str, Any]] = None):
+        if not self._widget_alive():
+            return
+        if info is not None:
+            self.intel_data = info
+        if hasattr(self, "lbl_loading"):
+            try:
+                if self.lbl_loading.winfo_exists():
+                    self.lbl_loading.destroy()
+            except Exception:
+                pass
         if not self.intel_data:
             ctk.CTkLabel(
                 self.scroll_body,
@@ -546,6 +611,8 @@ class IpThreatInspectorDialog(ctk.CTkToplevel):
         self._execute_traceroute_async()
 
     def _execute_traceroute_async(self):
+        if not self._widget_alive():
+            return
         self.btn_run_trace.configure(state="disabled")
         self.lbl_trace_status.configure(
             text="⏳ Probing hops from Linux VPS in Germany (up to 16 hops)...",
@@ -557,6 +624,8 @@ class IpThreatInspectorDialog(ctk.CTkToplevel):
         def _worker():
             ok, out = self.remote_ops.traceroute_ip(self.ip)
             def _update_ui():
+                if not self._widget_alive():
+                    return
                 self.btn_run_trace.configure(state="normal")
                 self.lbl_trace_status.configure(
                     text="✅ Route trace complete.",
@@ -564,53 +633,97 @@ class IpThreatInspectorDialog(ctk.CTkToplevel):
                 )
                 self.txt_traceroute.delete("1.0", "end")
                 self.txt_traceroute.insert("end", out)
-            self.after(0, _update_ui)
+            self._enqueue_ui_callback(_update_ui)
 
         threading.Thread(target=_worker, daemon=True).start()
 
     def _handle_ban_toggle(self):
-        if not self.intel_data:
+        if not self._widget_alive() or not self.intel_data or self._ban_in_flight:
             return
-        is_banned = self.intel_data.get("is_banned", False)
+        is_banned = bool(self.intel_data.get("is_banned", False))
 
         if is_banned:
-            if messagebox.askyesno("Unban IP", f"Unban {self.ip} from the Fail2Ban firewall?"):
-                ok, msg = self.remote_ops.unban_attacker_ip(self.ip)
-                if ok:
-                    self.intel_data["is_banned"] = False
-                    self.lbl_ban_badge.configure(
-                        text="🟢 NOT BANNED (ALLOWED)",
-                        fg_color="#064e3b",
-                        text_color="#6ee7b7",
-                    )
-                    self.btn_toggle_ban.configure(
-                        text="🚫 Ban IP Now",
-                        fg_color="#dc2626",
-                        hover_color="#991b1b",
-                    )
-                    if self.on_action_callback:
-                        self.on_action_callback()
-                else:
-                    messagebox.showerror("Unban Error", msg)
+            confirmed = messagebox.askyesno(
+                "Unban IP", f"Unban {self.ip} from the Fail2Ban firewall?"
+            )
         else:
-            if messagebox.askyesno("Ban IP", f"Ban {self.ip} immediately on Fail2Ban firewall?"):
-                ok, msg = self.remote_ops.ban_attacker_ip(self.ip)
+            confirmed = messagebox.askyesno(
+                "Ban IP", f"Ban {self.ip} immediately on Fail2Ban firewall?"
+            )
+
+        if not confirmed or not self._widget_alive():
+            return
+
+        self._ban_in_flight = True
+        self.btn_toggle_ban.configure(
+            state="disabled",
+            text="⏳ Unbanning..." if is_banned else "⏳ Banning...",
+        )
+
+        def _worker():
+            try:
+                if is_banned:
+                    ok, msg = self.remote_ops.unban_attacker_ip(self.ip)
+                else:
+                    ok, msg = self.remote_ops.ban_attacker_ip(self.ip)
+            except Exception as exc:
+                ok, msg = False, str(exc)
+
+            def _on_complete():
+                self._ban_in_flight = False
+                if not self._widget_alive():
+                    return
                 if ok:
-                    self.intel_data["is_banned"] = True
-                    self.lbl_ban_badge.configure(
-                        text="🚫 BANNED ON FIREWALL",
-                        fg_color="#7f1d1d",
-                        text_color="#fca5a5",
-                    )
-                    self.btn_toggle_ban.configure(
-                        text="✅ Unban IP",
-                        fg_color="#059669",
-                        hover_color="#047857",
-                    )
+                    new_banned_state = not is_banned
+                    if self.intel_data is not None:
+                        self.intel_data["is_banned"] = new_banned_state
+                    if new_banned_state:
+                        self.lbl_ban_badge.configure(
+                            text="🚫 BANNED ON FIREWALL",
+                            fg_color="#7f1d1d",
+                            text_color="#fca5a5",
+                        )
+                        self.btn_toggle_ban.configure(
+                            state="normal",
+                            text="✅ Unban IP",
+                            fg_color="#059669",
+                            hover_color="#047857",
+                        )
+                    else:
+                        self.lbl_ban_badge.configure(
+                            text="🟢 NOT BANNED (ALLOWED)",
+                            fg_color="#064e3b",
+                            text_color="#6ee7b7",
+                        )
+                        self.btn_toggle_ban.configure(
+                            state="normal",
+                            text="🚫 Ban IP Now",
+                            fg_color="#dc2626",
+                            hover_color="#991b1b",
+                        )
                     if self.on_action_callback:
                         self.on_action_callback()
                 else:
-                    messagebox.showerror("Ban Error", msg)
+                    if is_banned:
+                        self.btn_toggle_ban.configure(
+                            state="normal",
+                            text="✅ Unban IP",
+                            fg_color="#059669",
+                            hover_color="#047857",
+                        )
+                        messagebox.showerror("Unban Error", msg)
+                    else:
+                        self.btn_toggle_ban.configure(
+                            state="normal",
+                            text="🚫 Ban IP Now",
+                            fg_color="#dc2626",
+                            hover_color="#991b1b",
+                        )
+                        messagebox.showerror("Ban Error", msg)
+
+            self._enqueue_ui_callback(_on_complete)
+
+        threading.Thread(target=_worker, daemon=True).start()
 
 
 class ServerMonitorGUI(ctk.CTk):
@@ -659,17 +772,27 @@ class ServerMonitorGUI(ctk.CTk):
         self.current_results: List[MonitorResult] = []
         self.threat_intel_cache: Dict[str, Any] = {}
 
-        # Authoritative scheduler timer handles & in-flight worker guards
+        # Coordinator, thread-safe UI queue, in-flight guards, form guards, and list snapshots
+        self._is_closing: bool = False
         self._is_destroyed: bool = False
         self._polling_after_id: Optional[str] = None
+        self._ui_queue_after_id: Optional[str] = None
         self._countdown_after_id: Optional[str] = None
         self._polling_tick_count: int = 0
-        self._in_flight_lock = threading.Lock()
+        self._ui_queue: queue.Queue = queue.Queue()
+        self._inflight_lock = threading.Lock()
+        self._in_flight_lock = self._inflight_lock
+        self._inflight_endpoints: set = set()
         self._telemetry_in_flight: bool = False
         self._threat_intel_in_flight: bool = False
         self._integrity_in_flight: bool = False
         self._alert_config_in_flight: bool = False
         self._registrations_in_flight: bool = False
+        self._list_snapshots: Dict[str, str] = {}
+        self._alert_email_dirty: bool = False
+        self._alert_auto_shutdown_dirty: bool = False
+        self._last_applied_alert_email: Optional[str] = None
+        self._last_applied_auto_shutdown: Optional[bool] = None
 
         # Build UI layout
         self._build_header()
@@ -680,9 +803,185 @@ class ServerMonitorGUI(ctk.CTk):
         self.monitor_engine.add_update_listener(self._on_engine_update_threadsafe)
         self.notifier.add_listener(self._on_incident_logged_threadsafe)
 
-        # Start timer for countdown update & telemetry & threat intelligence
+        # Start main-thread UI queue drain, countdown timer, and unified polling coordinator
+        self._drain_ui_queue()
         self._update_countdown_label()
         self._schedule_telemetry_polling()
+
+    _ENDPOINT_IN_FLIGHT_ATTRS: Dict[str, str] = {
+        "telemetry": "_telemetry_in_flight",
+        "threat_intel": "_threat_intel_in_flight",
+        "integrity": "_integrity_in_flight",
+        "alert_config": "_alert_config_in_flight",
+        "registrations": "_registrations_in_flight",
+    }
+
+    def _widget_alive(self) -> bool:
+        if getattr(self, "_is_closing", False) or getattr(self, "_is_destroyed", False):
+            return False
+        if not hasattr(self, "winfo_exists"):
+            return True
+        try:
+            return bool(self.winfo_exists())
+        except Exception:
+            return False
+
+    def _dispatch_to_ui(self, callback: Callable) -> None:
+        if getattr(self, "_is_closing", False) or getattr(self, "_is_destroyed", False):
+            return
+        try:
+            self.after(0, callback)
+        except tk.TclError:
+            pass
+
+    def _enqueue_ui_callback(self, callback: Callable[[], None]) -> None:
+        if getattr(self, "_is_closing", False) or getattr(self, "_is_destroyed", False):
+            return
+        ui_queue = getattr(self, "_ui_queue", None)
+        if ui_queue is not None:
+            ui_queue.put(callback)
+        else:
+            self._dispatch_to_ui(callback)
+
+    def _drain_ui_queue(self) -> None:
+        self._cancel_timer_handle("_ui_queue_after_id")
+        if not self._widget_alive():
+            return
+        while True:
+            try:
+                callback = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            if not self._widget_alive():
+                break
+            try:
+                callback()
+            except tk.TclError:
+                pass
+            except Exception:
+                pass
+        if self._widget_alive():
+            try:
+                self._ui_queue_after_id = self.after(50, self._drain_ui_queue)
+            except Exception:
+                pass
+
+    def _get_inflight_lock(self) -> threading.Lock:
+        lock = getattr(self, "_inflight_lock", None) or getattr(self, "_in_flight_lock", None)
+        if lock is None:
+            lock = threading.Lock()
+            self._inflight_lock = lock
+            self._in_flight_lock = lock
+        return lock
+
+    def _try_acquire_in_flight(self, attr_name: str) -> bool:
+        with self._get_inflight_lock():
+            if getattr(self, attr_name, False):
+                return False
+            setattr(self, attr_name, True)
+            return True
+
+    def _release_in_flight(self, attr_name: str) -> None:
+        with self._get_inflight_lock():
+            setattr(self, attr_name, False)
+
+    def _begin_endpoint_request(self, endpoint: str) -> bool:
+        if getattr(self, "_is_closing", False) or getattr(self, "_is_destroyed", False):
+            return False
+        attr_name = self._ENDPOINT_IN_FLIGHT_ATTRS.get(endpoint)
+        with self._get_inflight_lock():
+            endpoints = getattr(self, "_inflight_endpoints", None)
+            if endpoints is None:
+                endpoints = set()
+                self._inflight_endpoints = endpoints
+            if endpoint in endpoints or (attr_name and getattr(self, attr_name, False)):
+                return False
+            endpoints.add(endpoint)
+            if attr_name:
+                setattr(self, attr_name, True)
+            return True
+
+    def _end_endpoint_request(self, endpoint: str) -> None:
+        attr_name = self._ENDPOINT_IN_FLIGHT_ATTRS.get(endpoint)
+        with self._get_inflight_lock():
+            endpoints = getattr(self, "_inflight_endpoints", None)
+            if endpoints is not None:
+                endpoints.discard(endpoint)
+            if attr_name:
+                setattr(self, attr_name, False)
+
+    @staticmethod
+    def _serialize_snapshot(payload: Any) -> str:
+        return json.dumps(payload, sort_keys=True, default=str)
+
+    @staticmethod
+    def _get_scroll_yview(container: Any) -> Optional[float]:
+        canvas = getattr(container, "_parent_canvas", None)
+        if canvas is None:
+            return None
+        try:
+            yview = canvas.yview()
+            if yview:
+                return float(yview[0])
+        except Exception:
+            pass
+        return None
+
+    @staticmethod
+    def _restore_scroll_yview(container: Any, y_pos: Optional[float]) -> None:
+        if y_pos is None:
+            return
+        canvas = getattr(container, "_parent_canvas", None)
+        if canvas is None:
+            return
+        try:
+            canvas.update_idletasks()
+            canvas.yview_moveto(y_pos)
+        except Exception:
+            pass
+
+    def _is_widget_focused(self, widget: Any) -> bool:
+        try:
+            focused = self.focus_get()
+        except Exception:
+            return False
+        if focused is None:
+            return False
+        if focused == widget:
+            return True
+        for attr in ("_entry", "_canvas", "_text_label"):
+            inner = getattr(widget, attr, None)
+            if inner is not None and focused == inner:
+                return True
+        return False
+
+    def _mark_alert_email_dirty(self, _event: Any = None) -> None:
+        self._alert_email_dirty = True
+
+    def _mark_alert_auto_shutdown_dirty(self) -> None:
+        self._alert_auto_shutdown_dirty = True
+
+    def _cancel_timer_handle(self, attr_name: str) -> None:
+        handle = getattr(self, attr_name, None)
+        if handle is not None:
+            setattr(self, attr_name, None)
+            try:
+                self.after_cancel(handle)
+            except Exception:
+                pass
+
+    def _cancel_scheduled_timers(self) -> None:
+        self._is_closing = True
+        self._is_destroyed = True
+        for attr in ("_polling_after_id", "_ui_queue_after_id", "_countdown_after_id"):
+            self._cancel_timer_handle(attr)
+
+    def _cancel_polling_timers(self) -> None:
+        self._cancel_scheduled_timers()
+
+    def destroy(self):
+        self._cancel_scheduled_timers()
+        super().destroy()
 
     def _build_header(self):
         self.header_frame = ctk.CTkFrame(
@@ -1185,51 +1484,24 @@ class ServerMonitorGUI(ctk.CTk):
         self.scroll_bans = ctk.CTkScrollableFrame(outer, fg_color="transparent")
         self.scroll_bans.pack(fill="both", expand=True, padx=4, pady=4)
 
-    def _try_acquire_in_flight(self, attr_name: str) -> bool:
-        lock = getattr(self, "_in_flight_lock", None)
-        if lock is None:
-            lock = threading.Lock()
-            self._in_flight_lock = lock
-        with lock:
-            if getattr(self, attr_name, False):
-                return False
-            setattr(self, attr_name, True)
-            return True
-
-    def _release_in_flight(self, attr_name: str):
-        lock = getattr(self, "_in_flight_lock", None)
-        if lock is None:
-            setattr(self, attr_name, False)
-            return
-        with lock:
-            setattr(self, attr_name, False)
-
-    def _dispatch_to_ui(self, callback: Callable):
-        if getattr(self, "_is_destroyed", False):
-            return
-        try:
-            self.after(0, callback)
-        except tk.TclError:
-            pass
-
     def _fetch_threat_intel_async(self):
-        if not self._try_acquire_in_flight("_threat_intel_in_flight"):
+        if not self._begin_endpoint_request("threat_intel"):
             return
 
         def _worker():
             try:
                 data = self.remote_ops.get_threat_intelligence()
                 if data:
-                    self._dispatch_to_ui(lambda d=data: self._apply_threat_intel(d))
+                    self._enqueue_ui_callback(lambda d=data: self._apply_threat_intel(d))
             except Exception:
                 pass
             finally:
-                self._release_in_flight("_threat_intel_in_flight")
+                self._end_endpoint_request("threat_intel")
 
         try:
             threading.Thread(target=_worker, daemon=True).start()
         except Exception:
-            self._release_in_flight("_threat_intel_in_flight")
+            self._end_endpoint_request("threat_intel")
             raise
 
         # Also fetch FIM & active sessions, alert config, and user registrations (each guarded)
@@ -1264,127 +1536,142 @@ class ServerMonitorGUI(ctk.CTk):
             self.lbl_telemetry.configure(text=f"{base_telem} • 🛡️ Bans: {bans_cnt}")
 
         # Render 1: Top Attackers Leaderboard
-        for w in self.scroll_attackers.winfo_children():
-            w.destroy()
+        attackers_snapshot = self._serialize_snapshot(top_ips)
+        if self._list_snapshots.get("scroll_attackers") != attackers_snapshot:
+            self._list_snapshots["scroll_attackers"] = attackers_snapshot
+            attackers_y = self._get_scroll_yview(self.scroll_attackers)
+            for w in self.scroll_attackers.winfo_children():
+                w.destroy()
 
-        for idx, item in enumerate(top_ips):
-            row = ctk.CTkFrame(self.scroll_attackers, fg_color="#1e293b", corner_radius=8)
-            row.pack(fill="x", pady=3)
+            for idx, item in enumerate(top_ips):
+                row = ctk.CTkFrame(self.scroll_attackers, fg_color="#1e293b", corner_radius=8)
+                row.pack(fill="x", pady=3)
 
-            # Rank badge
-            ctk.CTkLabel(
-                row,
-                text=f"#{idx+1}",
-                font=ctk.CTkFont(size=12, weight="bold"),
-                width=35,
-                text_color="#94a3b8",
-            ).pack(side="left", padx=(10, 4), pady=8)
-
-            # IP & Country
-            ip_str = item.get("ip", "")
-            c_str = item.get("country", "Unknown")
-            is_banned = item.get("is_banned", False)
-            ctk.CTkLabel(
-                row,
-                text=f"{ip_str}  ({c_str})",
-                font=ctk.CTkFont(size=13, weight="bold"),
-                text_color="#f8fafc",
-            ).pack(side="left", padx=6)
-
-            # Attack count
-            cnt = item.get("count", 0)
-            ctk.CTkLabel(
-                row,
-                text=f"{cnt:,} Attacks",
-                font=ctk.CTkFont(size=11, weight="bold"),
-                text_color="#ffffff",
-                fg_color="#7f1d1d" if cnt > 1000 else "#b45309",
-                corner_radius=6,
-                padx=8,
-                pady=3,
-            ).pack(side="left", padx=12)
-
-            # Status pill & Ban/Unban Button
-            if is_banned:
+                # Rank badge
                 ctk.CTkLabel(
                     row,
-                    text="🚫 BANNED",
+                    text=f"#{idx+1}",
+                    font=ctk.CTkFont(size=12, weight="bold"),
+                    width=35,
+                    text_color="#94a3b8",
+                ).pack(side="left", padx=(10, 4), pady=8)
+
+                # IP & Country
+                ip_str = item.get("ip", "")
+                c_str = item.get("country", "Unknown")
+                is_banned = item.get("is_banned", False)
+                ctk.CTkLabel(
+                    row,
+                    text=f"{ip_str}  ({c_str})",
+                    font=ctk.CTkFont(size=13, weight="bold"),
+                    text_color="#f8fafc",
+                ).pack(side="left", padx=6)
+
+                # Attack count
+                cnt = item.get("count", 0)
+                ctk.CTkLabel(
+                    row,
+                    text=f"{cnt:,} Attacks",
                     font=ctk.CTkFont(size=11, weight="bold"),
-                    text_color="#f87171",
-                    padx=6,
-                ).pack(side="right", padx=6)
+                    text_color="#ffffff",
+                    fg_color="#7f1d1d" if cnt > 1000 else "#b45309",
+                    corner_radius=6,
+                    padx=8,
+                    pady=3,
+                ).pack(side="left", padx=12)
 
-                btn_action = ctk.CTkButton(
-                    row,
-                    text="Unban",
-                    width=70,
-                    height=28,
-                    fg_color="#334155",
-                    hover_color="#475569",
-                    command=lambda ip=ip_str: self._on_unban_ip_clicked(ip),
-                )
-                btn_action.pack(side="right", padx=6)
-            else:
-                btn_action = ctk.CTkButton(
-                    row,
-                    text="🚫 Ban IP",
-                    width=75,
-                    height=28,
-                    fg_color="#dc2626",
-                    hover_color="#991b1b",
-                    command=lambda ip=ip_str: self._on_ban_ip_clicked(ip),
-                )
-                btn_action.pack(side="right", padx=6)
+                # Status pill & Ban/Unban Button
+                if is_banned:
+                    ctk.CTkLabel(
+                        row,
+                        text="🚫 BANNED",
+                        font=ctk.CTkFont(size=11, weight="bold"),
+                        text_color="#f87171",
+                        padx=6,
+                    ).pack(side="right", padx=6)
 
-            # Inspect & Trace button
-            btn_inspect = ctk.CTkButton(
-                row,
-                text="🔍 Trace & Inspect",
-                width=125,
-                height=28,
-                fg_color="#0284c7",
-                hover_color="#0369a1",
-                font=ctk.CTkFont(size=11, weight="bold"),
-                command=lambda ip=ip_str: self._open_ip_inspector(ip),
-            )
-            btn_inspect.pack(side="right", padx=6)
+                    btn_action = ctk.CTkButton(
+                        row,
+                        text="Unban",
+                        width=70,
+                        height=28,
+                        fg_color="#334155",
+                        hover_color="#475569",
+                        command=lambda ip=ip_str: self._on_unban_ip_clicked(ip),
+                    )
+                    btn_action.pack(side="right", padx=6)
+                else:
+                    btn_action = ctk.CTkButton(
+                        row,
+                        text="🚫 Ban IP",
+                        width=75,
+                        height=28,
+                        fg_color="#dc2626",
+                        hover_color="#991b1b",
+                        command=lambda ip=ip_str: self._on_ban_ip_clicked(ip),
+                    )
+                    btn_action.pack(side="right", padx=6)
+
+                # Inspect & Trace button
+                btn_inspect = ctk.CTkButton(
+                    row,
+                    text="🔍 Trace & Inspect",
+                    width=125,
+                    height=28,
+                    fg_color="#0284c7",
+                    hover_color="#0369a1",
+                    font=ctk.CTkFont(size=11, weight="bold"),
+                    command=lambda ip=ip_str: self._open_ip_inspector(ip),
+                )
+                btn_inspect.pack(side="right", padx=6)
+            self._restore_scroll_yview(self.scroll_attackers, attackers_y)
 
         # Render 2: Targets & Countries
-        for w in self.scroll_targets.winfo_children():
-            w.destroy()
-        for item in top_targets:
-            row = ctk.CTkFrame(self.scroll_targets, fg_color="#0f172a", corner_radius=6)
-            row.pack(fill="x", pady=2)
-            ctk.CTkLabel(
-                row,
-                text=item.get("target", ""),
-                font=ctk.CTkFont(size=12, weight="bold"),
-                text_color="#cbd5e1",
-            ).pack(side="left", padx=10, pady=6)
-            ctk.CTkLabel(
-                row,
-                text=f"{item.get('count', 0):,} hits",
-                font=ctk.CTkFont(size=11, weight="bold"),
-                text_color="#38bdf8",
-            ).pack(side="right", padx=10, pady=6)
+        targets_snapshot = self._serialize_snapshot(top_targets)
+        if self._list_snapshots.get("scroll_targets") != targets_snapshot:
+            self._list_snapshots["scroll_targets"] = targets_snapshot
+            targets_y = self._get_scroll_yview(self.scroll_targets)
+            for w in self.scroll_targets.winfo_children():
+                w.destroy()
+            for item in top_targets:
+                row = ctk.CTkFrame(self.scroll_targets, fg_color="#0f172a", corner_radius=6)
+                row.pack(fill="x", pady=2)
+                ctk.CTkLabel(
+                    row,
+                    text=item.get("target", ""),
+                    font=ctk.CTkFont(size=12, weight="bold"),
+                    text_color="#cbd5e1",
+                ).pack(side="left", padx=10, pady=6)
+                ctk.CTkLabel(
+                    row,
+                    text=f"{item.get('count', 0):,} hits",
+                    font=ctk.CTkFont(size=11, weight="bold"),
+                    text_color="#38bdf8",
+                ).pack(side="right", padx=10, pady=6)
+            self._restore_scroll_yview(self.scroll_targets, targets_y)
 
-        for w in self.scroll_countries.winfo_children():
-            w.destroy()
-        for item in top_countries:
-            row = ctk.CTkFrame(self.scroll_countries, fg_color="#0f172a", corner_radius=6)
-            row.pack(fill="x", pady=2)
-            ctk.CTkLabel(
-                row,
-                text=item.get("country", ""),
-                font=ctk.CTkFont(size=12, weight="bold"),
-                text_color="#cbd5e1",
-            ).pack(side="left", padx=10, pady=6)
-            ctk.CTkLabel(
-                row,
-                text=f"{item.get('count', 0):,} hits",
-                font=ctk.CTkFont(size=11, weight="bold"),
-                text_color="#c084fc",
-            ).pack(side="right", padx=10, pady=6)
+        countries_snapshot = self._serialize_snapshot(top_countries)
+        if self._list_snapshots.get("scroll_countries") != countries_snapshot:
+            self._list_snapshots["scroll_countries"] = countries_snapshot
+            countries_y = self._get_scroll_yview(self.scroll_countries)
+            for w in self.scroll_countries.winfo_children():
+                w.destroy()
+            for item in top_countries:
+                row = ctk.CTkFrame(self.scroll_countries, fg_color="#0f172a", corner_radius=6)
+                row.pack(fill="x", pady=2)
+                ctk.CTkLabel(
+                    row,
+                    text=item.get("country", ""),
+                    font=ctk.CTkFont(size=12, weight="bold"),
+                    text_color="#cbd5e1",
+                ).pack(side="left", padx=10, pady=6)
+                ctk.CTkLabel(
+                    row,
+                    text=f"{item.get('count', 0):,} hits",
+                    font=ctk.CTkFont(size=11, weight="bold"),
+                    text_color="#c084fc",
+                ).pack(side="right", padx=10, pady=6)
+            self._restore_scroll_yview(self.scroll_countries, countries_y)
 
         # Render 3: Live Feed Text
         self.txt_attack_feed.delete("1.0", "end")
@@ -1401,43 +1688,48 @@ class ServerMonitorGUI(ctk.CTk):
         if hasattr(self, "lbl_active_bans_title"):
             self.lbl_active_bans_title.configure(text=f"Active Fail2Ban Jails & Banned IPs on Server ({bans_cnt} Active):")
 
-        for w in self.scroll_bans.winfo_children():
-            w.destroy()
-        for b in active_bans:
-            row = ctk.CTkFrame(self.scroll_bans, fg_color="#1e293b", corner_radius=6)
-            row.pack(fill="x", pady=2)
-            ip_val = b.get("ip", "")
-            c_val = b.get("country", "")
-            jail_val = b.get("jail", "sshd")
-            ctk.CTkLabel(
-                row,
-                text=f"🚫 {ip_val}  ({c_val})  [Jail: {jail_val}]",
-                font=ctk.CTkFont(size=12, weight="bold"),
-                text_color="#fca5a5",
-            ).pack(side="left", padx=10, pady=6)
+        bans_snapshot = self._serialize_snapshot(active_bans)
+        if self._list_snapshots.get("scroll_bans") != bans_snapshot:
+            self._list_snapshots["scroll_bans"] = bans_snapshot
+            bans_y = self._get_scroll_yview(self.scroll_bans)
+            for w in self.scroll_bans.winfo_children():
+                w.destroy()
+            for b in active_bans:
+                row = ctk.CTkFrame(self.scroll_bans, fg_color="#1e293b", corner_radius=6)
+                row.pack(fill="x", pady=2)
+                ip_val = b.get("ip", "")
+                c_val = b.get("country", "")
+                jail_val = b.get("jail", "sshd")
+                ctk.CTkLabel(
+                    row,
+                    text=f"🚫 {ip_val}  ({c_val})  [Jail: {jail_val}]",
+                    font=ctk.CTkFont(size=12, weight="bold"),
+                    text_color="#fca5a5",
+                ).pack(side="left", padx=10, pady=6)
 
-            btn_un = ctk.CTkButton(
-                row,
-                text="Unban",
-                width=65,
-                height=26,
-                fg_color="#334155",
-                hover_color="#475569",
-                command=lambda ip=ip_val: self._on_unban_ip_clicked(ip),
-            )
-            btn_un.pack(side="right", padx=6, pady=6)
+                btn_un = ctk.CTkButton(
+                    row,
+                    text="Unban",
+                    width=65,
+                    height=26,
+                    fg_color="#334155",
+                    hover_color="#475569",
+                    command=lambda ip=ip_val: self._on_unban_ip_clicked(ip),
+                )
+                btn_un.pack(side="right", padx=6, pady=6)
 
-            btn_inspect_ban = ctk.CTkButton(
-                row,
-                text="🔍 Trace & Inspect",
-                width=125,
-                height=26,
-                fg_color="#0284c7",
-                hover_color="#0369a1",
-                font=ctk.CTkFont(size=11, weight="bold"),
-                command=lambda ip=ip_val: self._open_ip_inspector(ip),
-            )
-            btn_inspect_ban.pack(side="right", padx=6, pady=6)
+                btn_inspect_ban = ctk.CTkButton(
+                    row,
+                    text="🔍 Trace & Inspect",
+                    width=125,
+                    height=26,
+                    fg_color="#0284c7",
+                    hover_color="#0369a1",
+                    font=ctk.CTkFont(size=11, weight="bold"),
+                    command=lambda ip=ip_val: self._open_ip_inspector(ip),
+                )
+                btn_inspect_ban.pack(side="right", padx=6, pady=6)
+            self._restore_scroll_yview(self.scroll_bans, bans_y)
 
     def _open_ip_inspector(self, ip: str):
         clean_ip = ip.strip()
@@ -1465,13 +1757,13 @@ class ServerMonitorGUI(ctk.CTk):
                 if ok:
                     self.notifier.log_incident("ALERT", "Auto-Ban Executed", f"Auto-banned {len(banned)} IPs")
                     self.notifier.show_toast("Auto-Ban Enforced", f"Successfully banned {len(banned)} aggressive attacker IPs.")
-                    self.after(0, self._fetch_threat_intel_async)
-                    self.after(0, lambda: messagebox.showinfo(
+                    self._enqueue_ui_callback(self._fetch_threat_intel_async)
+                    self._enqueue_ui_callback(lambda b=banned: messagebox.showinfo(
                         "Auto-Ban Results",
-                        f"Successfully banned {len(banned)} attacker IPs with >= 50 attacks:\n\n{', '.join(banned) if banned else 'All offenders are already banned.'}"
+                        f"Successfully banned {len(b)} attacker IPs with >= 50 attacks:\n\n{', '.join(b) if b else 'All offenders are already banned.'}"
                     ))
                 else:
-                    self.after(0, lambda: messagebox.showerror("Auto-Ban Error", msg))
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showerror("Auto-Ban Error", m))
             threading.Thread(target=_async, daemon=True).start()
 
     def _on_ban_ip_clicked(self, ip: str):
@@ -1481,9 +1773,9 @@ class ServerMonitorGUI(ctk.CTk):
                 if ok:
                     self.notifier.log_incident("ALERT", "Manual IP Ban", f"Banned attacker {ip}")
                     self.notifier.show_toast("IP Banned", f"Attacker {ip} has been blocked.")
-                    self.after(0, self._fetch_threat_intel_async)
+                    self._enqueue_ui_callback(self._fetch_threat_intel_async)
                 else:
-                    self.after(0, lambda: messagebox.showerror("Ban Error", msg))
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showerror("Ban Error", m))
             threading.Thread(target=_async, daemon=True).start()
 
     def _on_unban_ip_clicked(self, ip: str):
@@ -1493,9 +1785,9 @@ class ServerMonitorGUI(ctk.CTk):
                 if ok:
                     self.notifier.log_incident("INFO", "IP Unban", f"Unbanned {ip}")
                     self.notifier.show_toast("IP Unbanned", f"{ip} has been unbanned.")
-                    self.after(0, self._fetch_threat_intel_async)
+                    self._enqueue_ui_callback(self._fetch_threat_intel_async)
                 else:
-                    self.after(0, lambda: messagebox.showerror("Unban Error", msg))
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showerror("Unban Error", m))
             threading.Thread(target=_async, daemon=True).start()
 
     def _on_manual_ban_clicked(self):
@@ -1619,23 +1911,23 @@ class ServerMonitorGUI(ctk.CTk):
         self.scroll_integrity_alerts.pack(fill="both", expand=True, padx=8, pady=(0, 8))
 
     def _fetch_integrity_data_async(self):
-        if not self._try_acquire_in_flight("_integrity_in_flight"):
+        if not self._begin_endpoint_request("integrity"):
             return
 
         def _worker():
             try:
                 data = self.remote_ops.get_integrity_status()
                 if data:
-                    self._dispatch_to_ui(lambda d=data: self._apply_integrity_data(d))
+                    self._enqueue_ui_callback(lambda d=data: self._apply_integrity_data(d))
             except Exception:
                 pass
             finally:
-                self._release_in_flight("_integrity_in_flight")
+                self._end_endpoint_request("integrity")
 
         try:
             threading.Thread(target=_worker, daemon=True).start()
         except Exception:
-            self._release_in_flight("_integrity_in_flight")
+            self._end_endpoint_request("integrity")
             raise
 
     def _apply_integrity_data(self, data: Dict[str, Any]):
@@ -1649,175 +1941,185 @@ class ServerMonitorGUI(ctk.CTk):
             self.lbl_sessions_count.configure(text=f"👤 Active SSH Sessions: {len(sessions)}")
 
         # 1. Render Active SSH Sessions
-        for w in self.scroll_sessions.winfo_children():
-            w.destroy()
+        sessions_snapshot = self._serialize_snapshot(sessions)
+        if self._list_snapshots.get("scroll_sessions") != sessions_snapshot:
+            self._list_snapshots["scroll_sessions"] = sessions_snapshot
+            sessions_y = self._get_scroll_yview(self.scroll_sessions)
+            for w in self.scroll_sessions.winfo_children():
+                w.destroy()
 
-        if not sessions:
-            ctk.CTkLabel(
-                self.scroll_sessions,
-                text="🟢 No established SSH sessions detected on port 22.",
-                font=ctk.CTkFont(size=12),
-                text_color="#94a3b8",
-            ).pack(anchor="w", padx=10, pady=8)
-        else:
-            for s in sessions:
-                row = ctk.CTkFrame(self.scroll_sessions, fg_color="#0f172a", corner_radius=8)
-                row.pack(fill="x", pady=3)
-
-                ip = s.get("remote_ip", "")
-                pid = s.get("pid", 0)
-                user = s.get("user", "root")
-                is_trusted = s.get("is_trusted", False)
-                city = s.get("city", "Unknown")
-                country = s.get("country", "Unknown")
-                isp = s.get("isp", "Unknown")
-
-                if is_trusted:
-                    badge_color = "#064e3b"
-                    badge_text = "🟢 TRUSTED ADMIN"
-                    badge_txt_color = "#6ee7b7"
-                else:
-                    badge_color = "#7f1d1d"
-                    badge_text = "🚨 UNTRUSTED INTRUDER"
-                    badge_txt_color = "#fca5a5"
-
+            if not sessions:
                 ctk.CTkLabel(
-                    row,
-                    text=badge_text,
-                    font=ctk.CTkFont(size=11, weight="bold"),
-                    fg_color=badge_color,
-                    text_color=badge_txt_color,
-                    corner_radius=6,
-                    padx=8,
-                    pady=3,
-                ).pack(side="left", padx=(10, 6), pady=8)
+                    self.scroll_sessions,
+                    text="🟢 No established SSH sessions detected on port 22.",
+                    font=ctk.CTkFont(size=12),
+                    text_color="#94a3b8",
+                ).pack(anchor="w", padx=10, pady=8)
+            else:
+                for s in sessions:
+                    row = ctk.CTkFrame(self.scroll_sessions, fg_color="#0f172a", corner_radius=8)
+                    row.pack(fill="x", pady=3)
 
-                info_str = f"User: {user}  •  IP: {ip}  •  PID: {pid}  •  {city}, {country} ({isp})"
-                ctk.CTkLabel(
-                    row,
-                    text=info_str,
-                    font=ctk.CTkFont(size=12, weight="bold"),
-                    text_color="#f8fafc" if is_trusted else "#f87171",
-                ).pack(side="left", padx=8)
+                    ip = s.get("remote_ip", "")
+                    pid = s.get("pid", 0)
+                    user = s.get("user", "root")
+                    is_trusted = s.get("is_trusted", False)
+                    city = s.get("city", "Unknown")
+                    country = s.get("country", "Unknown")
+                    isp = s.get("isp", "Unknown")
 
-                # Buttons on Right
-                if not is_trusted:
-                    btn_ban_kill = ctk.CTkButton(
+                    if is_trusted:
+                        badge_color = "#064e3b"
+                        badge_text = "🟢 TRUSTED ADMIN"
+                        badge_txt_color = "#6ee7b7"
+                    else:
+                        badge_color = "#7f1d1d"
+                        badge_text = "🚨 UNTRUSTED INTRUDER"
+                        badge_txt_color = "#fca5a5"
+
+                    ctk.CTkLabel(
                         row,
-                        text="🚨 Kill & Ban",
-                        width=95,
-                        height=26,
-                        fg_color="#dc2626",
-                        hover_color="#991b1b",
+                        text=badge_text,
                         font=ctk.CTkFont(size=11, weight="bold"),
-                        command=lambda p=pid, i=ip: self._on_kill_session_clicked(p, i, ban=True),
-                    )
-                    btn_ban_kill.pack(side="right", padx=4)
+                        fg_color=badge_color,
+                        text_color=badge_txt_color,
+                        corner_radius=6,
+                        padx=8,
+                        pady=3,
+                    ).pack(side="left", padx=(10, 6), pady=8)
 
-                    btn_kill = ctk.CTkButton(
+                    info_str = f"User: {user}  •  IP: {ip}  •  PID: {pid}  •  {city}, {country} ({isp})"
+                    ctk.CTkLabel(
                         row,
-                        text="⚡ Kill Session",
-                        width=95,
-                        height=26,
-                        fg_color="#b45309",
-                        hover_color="#92400e",
-                        font=ctk.CTkFont(size=11, weight="bold"),
-                        command=lambda p=pid, i=ip: self._on_kill_session_clicked(p, i, ban=False),
-                    )
-                    btn_kill.pack(side="right", padx=4)
+                        text=info_str,
+                        font=ctk.CTkFont(size=12, weight="bold"),
+                        text_color="#f8fafc" if is_trusted else "#f87171",
+                    ).pack(side="left", padx=8)
 
-                    btn_trust = ctk.CTkButton(
-                        row,
-                        text="⭐ Trust IP",
-                        width=80,
-                        height=26,
-                        fg_color="#059669",
-                        hover_color="#047857",
-                        font=ctk.CTkFont(size=11, weight="bold"),
-                        command=lambda i=ip: self._on_trust_ip_clicked(i),
-                    )
-                    btn_trust.pack(side="right", padx=4)
-                else:
-                    btn_kill = ctk.CTkButton(
-                        row,
-                        text="Disconnect",
-                        width=85,
-                        height=26,
-                        fg_color="#334155",
-                        hover_color="#475569",
-                        font=ctk.CTkFont(size=11, weight="bold"),
-                        command=lambda p=pid, i=ip: self._on_kill_session_clicked(p, i, ban=False),
-                    )
-                    btn_kill.pack(side="right", padx=4)
+                    # Buttons on Right
+                    if not is_trusted:
+                        btn_ban_kill = ctk.CTkButton(
+                            row,
+                            text="🚨 Kill & Ban",
+                            width=95,
+                            height=26,
+                            fg_color="#dc2626",
+                            hover_color="#991b1b",
+                            font=ctk.CTkFont(size=11, weight="bold"),
+                            command=lambda p=pid, i=ip: self._on_kill_session_clicked(p, i, ban=True),
+                        )
+                        btn_ban_kill.pack(side="right", padx=4)
 
-                btn_trace = ctk.CTkButton(
-                    row,
-                    text="🔍 Trace",
-                    width=70,
-                    height=26,
-                    fg_color="#0284c7",
-                    hover_color="#0369a1",
-                    font=ctk.CTkFont(size=11, weight="bold"),
-                    command=lambda i=ip: self._open_ip_inspector(i),
-                )
-                btn_trace.pack(side="right", padx=(4, 8))
+                        btn_kill = ctk.CTkButton(
+                            row,
+                            text="⚡ Kill Session",
+                            width=95,
+                            height=26,
+                            fg_color="#b45309",
+                            hover_color="#92400e",
+                            font=ctk.CTkFont(size=11, weight="bold"),
+                            command=lambda p=pid, i=ip: self._on_kill_session_clicked(p, i, ban=False),
+                        )
+                        btn_kill.pack(side="right", padx=4)
+
+                        btn_trust = ctk.CTkButton(
+                            row,
+                            text="⭐ Trust IP",
+                            width=80,
+                            height=26,
+                            fg_color="#059669",
+                            hover_color="#047857",
+                            font=ctk.CTkFont(size=11, weight="bold"),
+                            command=lambda i=ip: self._on_trust_ip_clicked(i),
+                        )
+                        btn_trust.pack(side="right", padx=4)
+                    else:
+                        btn_kill = ctk.CTkButton(
+                            row,
+                            text="Disconnect",
+                            width=85,
+                            height=26,
+                            fg_color="#334155",
+                            hover_color="#475569",
+                            font=ctk.CTkFont(size=11, weight="bold"),
+                            command=lambda p=pid, i=ip: self._on_kill_session_clicked(p, i, ban=False),
+                        )
+                        btn_kill.pack(side="right", padx=4)
+
+                    btn_trace = ctk.CTkButton(
+                        row,
+                        text="🔍 Trace",
+                        width=70,
+                        height=26,
+                        fg_color="#0284c7",
+                        hover_color="#0369a1",
+                        font=ctk.CTkFont(size=11, weight="bold"),
+                        command=lambda i=ip: self._open_ip_inspector(i),
+                    )
+                    btn_trace.pack(side="right", padx=(4, 8))
+            self._restore_scroll_yview(self.scroll_sessions, sessions_y)
 
         # 2. Render Host Integrity & Tampering Alerts Feed
-        for w in self.scroll_integrity_alerts.winfo_children():
-            w.destroy()
+        alerts_snapshot = self._serialize_snapshot(alerts)
+        if self._list_snapshots.get("scroll_integrity_alerts") != alerts_snapshot:
+            self._list_snapshots["scroll_integrity_alerts"] = alerts_snapshot
+            alerts_y = self._get_scroll_yview(self.scroll_integrity_alerts)
+            for w in self.scroll_integrity_alerts.winfo_children():
+                w.destroy()
 
-        if not alerts:
-            ctk.CTkLabel(
-                self.scroll_integrity_alerts,
-                text="🟢 All monitored files and kernel audit probes are pristine. No tampering detected.",
-                font=ctk.CTkFont(size=12),
-                text_color="#94a3b8",
-            ).pack(anchor="w", padx=10, pady=8)
-        else:
-            for a in alerts:
-                row = ctk.CTkFrame(self.scroll_integrity_alerts, fg_color="#0f172a", corner_radius=8)
-                row.pack(fill="x", pady=2)
-
-                ts = a.get("@timestamp", "")[:19].replace("T", " ")
-                sev = a.get("severity", "MEDIUM").upper()
-                details = a.get("details", "")
-
-                if sev == "CRITICAL":
-                    s_bg = "#7f1d1d"
-                    s_fg = "#fca5a5"
-                elif sev == "HIGH":
-                    s_bg = "#b45309"
-                    s_fg = "#fed7aa"
-                else:
-                    s_bg = "#334155"
-                    s_fg = "#94a3b8"
-
+            if not alerts:
                 ctk.CTkLabel(
-                    row,
-                    text=sev,
-                    font=ctk.CTkFont(size=10, weight="bold"),
-                    fg_color=s_bg,
-                    text_color=s_fg,
-                    corner_radius=4,
-                    padx=6,
-                    pady=2,
-                ).pack(side="left", padx=(8, 4), pady=6)
-
-                ctk.CTkLabel(
-                    row,
-                    text=f"[{ts}]",
-                    font=ctk.CTkFont(family="Consolas", size=11),
+                    self.scroll_integrity_alerts,
+                    text="🟢 All monitored files and kernel audit probes are pristine. No tampering detected.",
+                    font=ctk.CTkFont(size=12),
                     text_color="#94a3b8",
-                ).pack(side="left", padx=4)
+                ).pack(anchor="w", padx=10, pady=8)
+            else:
+                for a in alerts:
+                    row = ctk.CTkFrame(self.scroll_integrity_alerts, fg_color="#0f172a", corner_radius=8)
+                    row.pack(fill="x", pady=2)
 
-                ctk.CTkLabel(
-                    row,
-                    text=details,
-                    font=ctk.CTkFont(size=12, weight="bold"),
-                    text_color="#f8fafc",
-                    wraplength=640,
-                    justify="left",
-                ).pack(side="left", padx=8)
+                    ts = a.get("@timestamp", "")[:19].replace("T", " ")
+                    sev = a.get("severity", "MEDIUM").upper()
+                    details = a.get("details", "")
+
+                    if sev == "CRITICAL":
+                        s_bg = "#7f1d1d"
+                        s_fg = "#fca5a5"
+                    elif sev == "HIGH":
+                        s_bg = "#b45309"
+                        s_fg = "#fed7aa"
+                    else:
+                        s_bg = "#334155"
+                        s_fg = "#94a3b8"
+
+                    ctk.CTkLabel(
+                        row,
+                        text=sev,
+                        font=ctk.CTkFont(size=10, weight="bold"),
+                        fg_color=s_bg,
+                        text_color=s_fg,
+                        corner_radius=4,
+                        padx=6,
+                        pady=2,
+                    ).pack(side="left", padx=(8, 4), pady=6)
+
+                    ctk.CTkLabel(
+                        row,
+                        text=f"[{ts}]",
+                        font=ctk.CTkFont(family="Consolas", size=11),
+                        text_color="#94a3b8",
+                    ).pack(side="left", padx=4)
+
+                    ctk.CTkLabel(
+                        row,
+                        text=details,
+                        font=ctk.CTkFont(size=12, weight="bold"),
+                        text_color="#f8fafc",
+                        wraplength=640,
+                        justify="left",
+                    ).pack(side="left", padx=8)
+            self._restore_scroll_yview(self.scroll_integrity_alerts, alerts_y)
 
     def _on_kill_session_clicked(self, pid: int, ip: str, ban: bool = False):
         action_name = "Kill Session & Ban IP" if ban else "Kill Session"
@@ -1831,9 +2133,9 @@ class ServerMonitorGUI(ctk.CTk):
                 if ok:
                     self.notifier.log_incident("ALERT", "Session Terminated", f"Killed PID {pid} (IP: {ip})")
                     self.notifier.show_toast("Session Killed", f"Session {pid} ({ip}) was terminated.")
-                    self.after(0, self._fetch_integrity_data_async)
+                    self._enqueue_ui_callback(self._fetch_integrity_data_async)
                 else:
-                    self.after(0, lambda: messagebox.showerror("Kill Error", msg))
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showerror("Kill Error", m))
             threading.Thread(target=_async, daemon=True).start()
 
     def _on_trust_ip_clicked(self, ip: str):
@@ -1845,9 +2147,9 @@ class ServerMonitorGUI(ctk.CTk):
                 ok, msg = self.remote_ops.trust_ip_address(ip, action="add")
                 if ok:
                     self.notifier.show_toast("IP Trusted", f"{ip} marked as trusted.")
-                    self.after(0, self._fetch_integrity_data_async)
+                    self._enqueue_ui_callback(self._fetch_integrity_data_async)
                 else:
-                    self.after(0, lambda: messagebox.showerror("Trust Error", msg))
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showerror("Trust Error", m))
             threading.Thread(target=_async, daemon=True).start()
 
     def _on_rebaseline_clicked(self):
@@ -1859,10 +2161,10 @@ class ServerMonitorGUI(ctk.CTk):
                 ok, msg = self.remote_ops.rebaseline_fim()
                 if ok:
                     self.notifier.show_toast("Baseline Updated", msg)
-                    self.after(0, self._fetch_integrity_data_async)
-                    self.after(0, lambda: messagebox.showinfo("Baseline Updated", f"FIM baseline re-indexed successfully.\n\n{msg}"))
+                    self._enqueue_ui_callback(self._fetch_integrity_data_async)
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showinfo("Baseline Updated", f"FIM baseline re-indexed successfully.\n\n{m}"))
                 else:
-                    self.after(0, lambda: messagebox.showerror("Rebaseline Error", msg))
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showerror("Rebaseline Error", m))
             threading.Thread(target=_async, daemon=True).start()
 
     # ---------------- 🔔 Alerts & Registrations Tab ----------------
@@ -1870,6 +2172,7 @@ class ServerMonitorGUI(ctk.CTk):
     def _build_sub_alerts(self):
         outer = ctk.CTkScrollableFrame(self.sub_alerts, fg_color="transparent")
         outer.pack(fill="both", expand=True, padx=6, pady=6)
+        self.scroll_alerts_outer = outer
 
         # ---------------- Section 1: Critical Intrusion Alerts & Emergency Lockdown ----------------
         card_alerts = ctk.CTkFrame(outer, fg_color="#1e293b", corner_radius=10)
@@ -1931,6 +2234,9 @@ class ServerMonitorGUI(ctk.CTk):
         )
         self.entry_alert_email.grid(row=0, column=1, sticky="ew", padx=14, pady=8)
         self.entry_alert_email.insert(0, "admin@example.com")
+        self.entry_alert_email.bind("<KeyRelease>", self._mark_alert_email_dirty)
+        self.entry_alert_email.bind("<<Paste>>", self._mark_alert_email_dirty)
+        self.entry_alert_email.bind("<<Cut>>", self._mark_alert_email_dirty)
 
         # Row 1: SMS Phone
         ctk.CTkLabel(
@@ -2013,6 +2319,7 @@ class ServerMonitorGUI(ctk.CTk):
             text="⚡ Automatically shut down server on CRITICAL threat (after emailing forensics)",
             font=ctk.CTkFont(size=12, weight="bold"),
             progress_color="#dc2626",
+            command=self._mark_alert_auto_shutdown_dirty,
         )
         self.switch_auto_shutdown.pack(side="left")
         self.switch_auto_shutdown.select()
@@ -2137,23 +2444,23 @@ class ServerMonitorGUI(ctk.CTk):
             self.btn_toggle_pw.configure(text="👁️")
 
     def _fetch_alert_config_async(self):
-        if not self._try_acquire_in_flight("_alert_config_in_flight"):
+        if not self._begin_endpoint_request("alert_config"):
             return
 
         def _worker():
             try:
                 cfg = self.remote_ops.get_alert_config()
                 if cfg:
-                    self._dispatch_to_ui(lambda c=cfg: self._apply_alert_config(c))
+                    self._enqueue_ui_callback(lambda c=cfg: self._apply_alert_config(c))
             except Exception:
                 pass
             finally:
-                self._release_in_flight("_alert_config_in_flight")
+                self._end_endpoint_request("alert_config")
 
         try:
             threading.Thread(target=_worker, daemon=True).start()
         except Exception:
-            self._release_in_flight("_alert_config_in_flight")
+            self._end_endpoint_request("alert_config")
             raise
 
     @staticmethod
@@ -2243,9 +2550,20 @@ class ServerMonitorGUI(ctk.CTk):
     def _apply_alert_config(self, cfg: Dict[str, Any]):
         if hasattr(self, "entry_alert_email"):
             mail = cfg.get("alert_email", "")
-            if mail:
+            current_email = self.entry_alert_email.get()
+            email_modified = (
+                self._last_applied_alert_email is not None
+                and current_email != self._last_applied_alert_email
+            )
+            if (
+                mail
+                and not self._alert_email_dirty
+                and not email_modified
+                and not self._is_widget_focused(self.entry_alert_email)
+            ):
                 self.entry_alert_email.delete(0, "end")
                 self.entry_alert_email.insert(0, mail)
+                self._last_applied_alert_email = mail
 
         if hasattr(self, "entry_alert_sms"):
             formatted_sms = self._format_sms_gateways(cfg.get("sms_gateways", []))
@@ -2254,11 +2572,22 @@ class ServerMonitorGUI(ctk.CTk):
                 self.entry_alert_sms.insert(0, formatted_sms)
 
         if hasattr(self, "switch_auto_shutdown"):
-            auto_sd = cfg.get("auto_shutdown_on_critical", True)
-            if auto_sd:
-                self.switch_auto_shutdown.select()
-            else:
-                self.switch_auto_shutdown.deselect()
+            auto_sd = bool(cfg.get("auto_shutdown_on_critical", True))
+            current_sd = bool(self.switch_auto_shutdown.get())
+            sd_modified = (
+                self._last_applied_auto_shutdown is not None
+                and current_sd != self._last_applied_auto_shutdown
+            )
+            if (
+                not self._alert_auto_shutdown_dirty
+                and not sd_modified
+                and not self._is_widget_focused(self.switch_auto_shutdown)
+            ):
+                if auto_sd:
+                    self.switch_auto_shutdown.select()
+                else:
+                    self.switch_auto_shutdown.deselect()
+                self._last_applied_auto_shutdown = auto_sd
 
         if hasattr(self, "lbl_pw_status"):
             has_pw = cfg.get("has_smtp_pass", False)
@@ -2275,23 +2604,23 @@ class ServerMonitorGUI(ctk.CTk):
                 )
 
     def _fetch_registrations_async(self):
-        if not self._try_acquire_in_flight("_registrations_in_flight"):
+        if not self._begin_endpoint_request("registrations"):
             return
 
         def _worker():
             try:
                 users = self.remote_ops.get_registered_users()
                 if users is not None:
-                    self._dispatch_to_ui(lambda u=users: self._apply_registered_users(u))
+                    self._enqueue_ui_callback(lambda u=users: self._apply_registered_users(u))
             except Exception:
                 pass
             finally:
-                self._release_in_flight("_registrations_in_flight")
+                self._end_endpoint_request("registrations")
 
         try:
             threading.Thread(target=_worker, daemon=True).start()
         except Exception:
-            self._release_in_flight("_registrations_in_flight")
+            self._end_endpoint_request("registrations")
             raise
 
     def _apply_registered_users(self, users: List[Dict[str, Any]]):
@@ -2300,6 +2629,14 @@ class ServerMonitorGUI(ctk.CTk):
 
         if not hasattr(self, "frame_registered_users"):
             return
+
+        users_snapshot = self._serialize_snapshot(users)
+        if self._list_snapshots.get("frame_registered_users") == users_snapshot:
+            return
+        self._list_snapshots["frame_registered_users"] = users_snapshot
+
+        scroll_container = getattr(self, "scroll_alerts_outer", self.frame_registered_users)
+        users_y = self._get_scroll_yview(scroll_container)
 
         for w in self.frame_registered_users.winfo_children():
             w.destroy()
@@ -2311,6 +2648,7 @@ class ServerMonitorGUI(ctk.CTk):
                 font=ctk.CTkFont(size=12),
                 text_color="#94a3b8",
             ).pack(anchor="w", padx=12, pady=10)
+            self._restore_scroll_yview(scroll_container, users_y)
             return
 
         # Header row
@@ -2338,6 +2676,8 @@ class ServerMonitorGUI(ctk.CTk):
             ctk.CTkLabel(row, text=rn, width=160, anchor="w", font=ctk.CTkFont(size=12), text_color="#f8fafc").pack(side="left", padx=6)
             ctk.CTkLabel(row, text=em, width=220, anchor="w", font=ctk.CTkFont(size=12), text_color="#60a5fa").pack(side="left", padx=6)
             ctk.CTkLabel(row, text=ca, width=180, anchor="w", font=ctk.CTkFont(size=11), text_color="#94a3b8").pack(side="left", padx=6)
+
+        self._restore_scroll_yview(scroll_container, users_y)
 
     def _on_save_alert_config_clicked(self):
         email = self.entry_alert_email.get().strip()
@@ -2367,13 +2707,19 @@ class ServerMonitorGUI(ctk.CTk):
             def _done():
                 self.btn_save_alerts.configure(state="normal", text="💾 Save Alert Configuration")
                 if ok:
+                    if self.entry_alert_email.get().strip() == email:
+                        self._alert_email_dirty = False
+                        self._last_applied_alert_email = None
+                    if bool(self.switch_auto_shutdown.get()) == auto_sd:
+                        self._alert_auto_shutdown_dirty = False
+                        self._last_applied_auto_shutdown = None
                     self.entry_smtp_pass.delete(0, "end")
                     self.notifier.show_toast("Alert Config Saved", "Alert settings updated on Linux VPS.")
                     self._fetch_alert_config_async()
                     messagebox.showinfo("Configuration Saved", "Alert and lockdown configuration successfully updated on server.")
                 else:
                     messagebox.showerror("Save Error", msg)
-            self.after(0, _done)
+            self._enqueue_ui_callback(_done)
 
         threading.Thread(target=_async, daemon=True).start()
 
@@ -2403,7 +2749,7 @@ class ServerMonitorGUI(ctk.CTk):
                 else:
                     err = res.get("error", "Unknown error")
                     messagebox.showerror("Test Failed", f"Failed to transmit test alert:\n\n{err}\n\nPlease verify that your Gmail App Password is saved.")
-            self.after(0, _done)
+            self._enqueue_ui_callback(_done)
 
         threading.Thread(target=_async, daemon=True).start()
 
@@ -2416,9 +2762,9 @@ class ServerMonitorGUI(ctk.CTk):
                 ok, msg = self.remote_ops.send_registrations_summary()
                 if ok:
                     self.notifier.show_toast("Summary Sent", msg)
-                    self.after(0, lambda: messagebox.showinfo("Summary Dispatched", msg))
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showinfo("Summary Dispatched", m))
                 else:
-                    self.after(0, lambda: messagebox.showerror("Dispatch Error", msg))
+                    self._enqueue_ui_callback(lambda m=msg: messagebox.showerror("Dispatch Error", m))
             threading.Thread(target=_async, daemon=True).start()
 
 
@@ -3071,27 +3417,24 @@ class ServerMonitorGUI(ctk.CTk):
         def _async_send():
             ok, msg = self.remote_ops.reboot_server()
             if not ok:
-                self.after(
-                    0,
-                    lambda: messagebox.showerror(
-                        "Reboot Failed", f"Failed to send reboot command: {msg}"
-                    ),
+                self._enqueue_ui_callback(
+                    lambda m=msg: messagebox.showerror(
+                        "Reboot Failed", f"Failed to send reboot command: {m}"
+                    )
                 )
-                self.after(
-                    0, lambda: self.monitor_engine.cancel_reboot_sequence()
+                self._enqueue_ui_callback(
+                    lambda: self.monitor_engine.cancel_reboot_sequence()
                 )
-                self.after(
-                    0,
+                self._enqueue_ui_callback(
                     lambda: self.btn_reboot.configure(
                         text="🔄 Reboot Server", state="normal"
-                    ),
+                    )
                 )
             else:
-                self.after(
-                    0,
+                self._enqueue_ui_callback(
                     lambda: self.btn_reboot.configure(
                         text="🔄 Reboot Server", state="normal"
-                    ),
+                    )
                 )
 
         threading.Thread(target=_async_send, daemon=True).start()
@@ -3157,13 +3500,12 @@ class ServerMonitorGUI(ctk.CTk):
                     "Web Stack Restarted",
                     "Caddy and PHP 8.3-FPM were restarted successfully in 1s.",
                 )
-                self.after(
-                    0, lambda: self.monitor_engine.trigger_check_now()
+                self._enqueue_ui_callback(
+                    lambda: self.monitor_engine.trigger_check_now()
                 )
             else:
-                self.after(
-                    0,
-                    lambda: messagebox.showerror("Restart Error", msg),
+                self._enqueue_ui_callback(
+                    lambda m=msg: messagebox.showerror("Restart Error", m)
                 )
 
         threading.Thread(target=_async_restart, daemon=True).start()
@@ -3229,35 +3571,34 @@ class ServerMonitorGUI(ctk.CTk):
                     "Database Restarted",
                     "MariaDB was restarted successfully.",
                 )
-                self.after(
-                    0, lambda: self.monitor_engine.trigger_check_now()
+                self._enqueue_ui_callback(
+                    lambda: self.monitor_engine.trigger_check_now()
                 )
             else:
-                self.after(
-                    0,
-                    lambda: messagebox.showerror("Restart Error", msg),
+                self._enqueue_ui_callback(
+                    lambda m=msg: messagebox.showerror("Restart Error", m)
                 )
 
         threading.Thread(target=_async_restart, daemon=True).start()
 
     def _fetch_telemetry_async(self):
-        if not self._try_acquire_in_flight("_telemetry_in_flight"):
+        if not self._begin_endpoint_request("telemetry"):
             return
 
         def _fetch():
             try:
                 stats = self.remote_ops.get_server_stats()
                 if stats:
-                    self._dispatch_to_ui(lambda s=stats: self._apply_telemetry(s))
+                    self._enqueue_ui_callback(lambda s=stats: self._apply_telemetry(s))
             except Exception:
                 pass
             finally:
-                self._release_in_flight("_telemetry_in_flight")
+                self._end_endpoint_request("telemetry")
 
         try:
             threading.Thread(target=_fetch, daemon=True).start()
         except Exception:
-            self._release_in_flight("_telemetry_in_flight")
+            self._end_endpoint_request("telemetry")
             raise
 
     def _apply_telemetry(self, stats: Dict[str, str]):
@@ -3355,11 +3696,8 @@ class ServerMonitorGUI(ctk.CTk):
 
         def _run():
             ok, output = self.remote_ops.run_ssh(cmd, timeout=12)
-            self.after(
-                0,
-                lambda: self._show_cmd_result(
-                    cmd, ok, output
-                ),
+            self._enqueue_ui_callback(
+                lambda c=cmd, o=ok, out=output: self._show_cmd_result(c, o, out)
             )
 
         threading.Thread(target=_run, daemon=True).start()
@@ -3390,7 +3728,9 @@ class ServerMonitorGUI(ctk.CTk):
             1500,
             lambda: self.btn_refresh.configure(
                 text="🔄 Check Now", state="normal"
-            ),
+            )
+            if self._widget_alive()
+            else None,
         )
 
     def _on_local_test_alert_clicked(self):
@@ -3591,10 +3931,10 @@ class ServerMonitorGUI(ctk.CTk):
     # ---------------- Thread-safe Engine Callbacks ----------------
 
     def _on_engine_update_threadsafe(self, payload: Dict[str, Any]):
-        self.after(0, lambda: self._apply_engine_update(payload))
+        self._enqueue_ui_callback(lambda p=payload: self._apply_engine_update(p))
 
     def _on_incident_logged_threadsafe(self, incident: Incident):
-        self.after(0, lambda: self._append_incident_to_textbox(incident))
+        self._enqueue_ui_callback(lambda inc=incident: self._append_incident_to_textbox(inc))
 
     def _apply_engine_update(self, payload: Dict[str, Any]):
         status = payload.get("overall_status", "unknown")
@@ -3794,22 +4134,8 @@ class ServerMonitorGUI(ctk.CTk):
         else:
             self.monitor_engine.trigger_check_now()
 
-    def _cancel_timer_handle(self, attr_name: str):
-        handle = getattr(self, attr_name, None)
-        if handle is not None:
-            setattr(self, attr_name, None)
-            try:
-                self.after_cancel(handle)
-            except Exception:
-                pass
-
-    def _cancel_polling_timers(self):
-        self._is_destroyed = True
-        self._cancel_timer_handle("_polling_after_id")
-        self._cancel_timer_handle("_countdown_after_id")
-
     def _update_countdown_label(self):
-        if getattr(self, "_is_destroyed", False):
+        if not self._widget_alive():
             return
         self._cancel_timer_handle("_countdown_after_id")
         sec = self.monitor_engine.next_check_countdown
@@ -3828,11 +4154,11 @@ class ServerMonitorGUI(ctk.CTk):
                 text="• ⚡ Probing endpoints...",
                 text_color="#38bdf8",
             )
-        if not getattr(self, "_is_destroyed", False):
+        if self._widget_alive():
             self._countdown_after_id = self.after(1000, self._update_countdown_label)
 
     def _schedule_telemetry_polling(self):
-        if getattr(self, "_is_destroyed", False):
+        if not self._widget_alive():
             return
         self._cancel_timer_handle("_polling_after_id")
         tick = getattr(self, "_polling_tick_count", 0)
@@ -3843,13 +4169,9 @@ class ServerMonitorGUI(ctk.CTk):
                 self._fetch_threat_intel_async()
         except Exception:
             pass
-        if not getattr(self, "_is_destroyed", False):
+        if self._widget_alive():
             # Auto-refresh live hardware telemetry every 15s and threat intel every 30s
             self._polling_after_id = self.after(15000, self._schedule_telemetry_polling)
-
-    def destroy(self):
-        self._cancel_polling_timers()
-        super().destroy()
 
     def _on_close_requested(self):
         if self.config_manager.get("minimize_to_tray", True):
@@ -3859,6 +4181,7 @@ class ServerMonitorGUI(ctk.CTk):
                 "Server Status Monitor is active in your system tray.",
             )
         else:
+            self._cancel_scheduled_timers()
             if self.on_exit_callback:
                 self.on_exit_callback()
             else:
