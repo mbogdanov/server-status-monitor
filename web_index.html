@@ -82,8 +82,8 @@
 
       <!-- Row 3: Status Badge & Live Telemetry Pill -->
       <div class="flex flex-wrap items-center gap-3 pt-1">
-        <span id="badge-overall" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ALL SYSTEMS OPERATIONAL (6/6)
+        <span id="badge-overall" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+          <span class="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span> Checking status...
         </span>
         <div id="bar-telemetry" class="flex flex-wrap items-center gap-3 text-xs text-sky-400">
           <span id="telem-cpu">⚡ CPU: --</span>
@@ -151,8 +151,8 @@
           <span class="text-amber-400 group-hover:underline flex items-center gap-1 whitespace-nowrap shrink-0">🔍 Overview</span>
         </div>
         <div class="text-lg font-bold text-amber-400" id="card-sys-val">⏱️ --</div>
-        <div class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
-          <div class="bg-emerald-400 h-full rounded-full" style="width: 100%"></div>
+        <div id="prog-sys-track" class="w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden">
+          <div id="prog-sys" class="bg-slate-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
         </div>
         <div class="text-xs text-slate-500" id="card-sys-sub">Linux 6.8 • Linux VPS Node</div>
       </div>
@@ -190,16 +190,18 @@
       <!-- Metrics Summary Bar -->
       <div class="bg-cardBg border border-borderDark rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs font-bold">
         <div class="flex items-center gap-4">
-          <span id="stat-monitors-count" class="text-white">Monitors: 6/6 Operational</span>
-          <span id="stat-health-pct" class="text-emerald-400">System Health: 100.0%</span>
-          <span id="stat-avg-latency" class="text-sky-400">Avg Latency: -- ms</span>
+          <span id="stat-monitors-count" class="text-slate-300">Monitors: --/--</span>
+          <span id="stat-health-pct" class="text-slate-400">System Health: --</span>
+          <span id="stat-avg-latency" class="text-slate-400">Avg Latency: -- ms</span>
         </div>
         <div class="text-slate-400 font-normal">Fast auto-refresh every 15 seconds</div>
       </div>
 
       <!-- Endpoint Cards Grid -->
       <div id="monitors-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <!-- Cards dynamically injected -->
+        <div class="col-span-full bg-cardBg border border-borderDark rounded-xl p-6 text-center text-xs text-slate-400">
+          Checking endpoint health...
+        </div>
       </div>
     </section>
 
@@ -258,10 +260,12 @@
             <span class="text-xl">🚨</span>
             <h2 class="text-base font-bold text-red-400">Critical Intrusion Alerts & Emergency Lockdown Safeguard</h2>
           </div>
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-950/90 text-emerald-400 border border-emerald-800">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ● SENTINEL READY
+          <span id="badge-sentinel-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+            <span class="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span> Checking sentinel...
           </span>
         </div>
+
+        <div id="alert-config-error" class="hidden bg-red-950/30 border border-red-800/60 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs text-red-300"></div>
 
         <p class="text-xs text-slate-300 leading-relaxed">
           When a critical compromise is detected (SSH authorized_keys tampering, unauthorized SSH login, or web reverse shell), the server will automatically snapshot system forensics (active sockets, processes, auth/caddy logs), dispatch high-priority Email & SMS alerts, and execute an emergency poweroff to protect data.
@@ -293,7 +297,7 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
               <label class="font-bold text-slate-300">Gotify Push App Token</label>
-              <span id="badge-gotify-status" class="text-[10px] text-emerald-400 font-semibold">✓ Token Active</span>
+              <span id="badge-gotify-status" class="text-[10px] text-slate-400 font-semibold">Checking status...</span>
             </div>
             <div class="flex items-center gap-1.5">
               <input type="password" id="input-gotify-token" class="w-full bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="Leave blank to keep saved">
@@ -308,7 +312,7 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
               <label class="font-bold text-slate-300">Gmail App Password (16-char)</label>
-              <span id="badge-smtp-saved" class="text-[10px] text-emerald-400 font-semibold">✓ Password Saved</span>
+              <span id="badge-smtp-saved" class="text-[10px] text-slate-400 font-semibold">Checking status...</span>
             </div>
             <div class="flex items-center gap-1.5">
               <input type="password" id="input-smtp-pass" class="w-full bg-cardBg border border-borderDark rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-sky-500" placeholder="Leave blank to keep saved">
@@ -344,8 +348,8 @@
             <span class="text-xl">🎮</span>
             <h2 class="text-base font-bold text-sky-400">WebApp Website Registrations Monitor</h2>
           </div>
-          <span id="badge-registered-count" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800">
-            👥 3 Registered Players
+          <span id="badge-registered-count" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+            👥 Checking players...
           </span>
         </div>
 
@@ -394,8 +398,8 @@
             <h2 class="text-base font-bold text-white">File Integrity Monitoring (FIM) & Intrusion Lockdown</h2>
           </div>
           <div class="flex items-center gap-2">
-            <span id="badge-fim-count" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
-              3,139 Watched Files
+            <span id="badge-fim-count" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+              Checking watched files...
             </span>
             <button onclick="rebaselineFim()" class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition active:scale-95">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Rebaseline Hashes
@@ -676,11 +680,11 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <span id="users-stat-count" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800">
+            <span id="users-stat-count" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
               👥 Loading Users...
             </span>
-            <span id="users-stat-apps" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
-              📦 20 Apps Deployed
+            <span id="users-stat-apps" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+              📦 Loading Apps...
             </span>
             <button onclick="assignAllAppsToEveryone()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg transition active:scale-95">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Assign All Apps to Everyone
@@ -1300,9 +1304,18 @@
       badge.appendChild(dot);
       badge.appendChild(document.createTextNode(` 🚨 CRITICAL: ${String(errMsg).toUpperCase()}`));
 
-      document.getElementById('stat-monitors-count').textContent = `Monitors: 0/6 Offline (Host Unreachable)`;
-      document.getElementById('stat-health-pct').textContent = `System Health: 0.0%`;
-      document.getElementById('stat-avg-latency').textContent = `Avg Latency: TIMEOUT`;
+      const monitorsCountEl = document.getElementById('stat-monitors-count');
+      monitorsCountEl.className = 'text-white font-bold';
+      monitorsCountEl.textContent = `Monitors: 0/6 Offline (Host Unreachable)`;
+
+      const healthPctEl = document.getElementById('stat-health-pct');
+      healthPctEl.className = 'text-red-500 font-bold';
+      healthPctEl.textContent = `System Health: 0.0%`;
+
+      const avgLatencyEl = document.getElementById('stat-avg-latency');
+      avgLatencyEl.className = 'text-amber-500/90 font-semibold';
+      avgLatencyEl.textContent = `Avg Latency: TIMEOUT`;
+
       document.getElementById('txt-last-checked').textContent = `Failed: ${new Date().toLocaleTimeString()}`;
 
       // Reset Telemetry Header Bar
@@ -1320,21 +1333,34 @@
       document.getElementById('card-disk-val').textContent = `NO RESPONSE`;
       document.getElementById('prog-disk').style.width = `0%`;
       document.getElementById('card-sys-val').textContent = `HOST OFFLINE`;
+      const progSysTrack = document.getElementById('prog-sys-track');
+      const progSys = document.getElementById('prog-sys');
+      if (progSysTrack) progSysTrack.className = 'w-full bg-red-900/90 rounded-full h-1.5 my-2 overflow-hidden';
+      if (progSys) {
+        progSys.className = 'bg-red-600/80 h-full rounded-full transition-all duration-500';
+        progSys.style.width = '100%';
+      }
 
       // Render Cards in Down State with Emergency VNC Rescue Banner
       const container = document.getElementById('monitors-list');
+      container.dataset.state = 'outage';
       const rescueBanner = `
-        <div class="col-span-full bg-amber-950/80 border-2 border-amber-500 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-amber-200 shadow-xl mb-1">
+        <div class="col-span-full bg-amber-950/40 border border-amber-600/80 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 text-amber-200 shadow-xl mb-1">
           <div class="flex items-center gap-3">
             <span class="text-2xl">🚨</span>
             <div>
               <div class="font-bold text-sm text-white">Outage / Firewall Block Detected</div>
-              <div class="text-xs text-amber-300">Out-of-band VPS TigerVNC Console is ready to rescue the host directly.</div>
+              <div class="text-xs text-amber-300/90">Out-of-band VPS TigerVNC Console is ready to rescue the host directly.</div>
             </div>
           </div>
-          <button onclick="openVncConsole()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
-            <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (${escHtml(VNC_ENDPOINT)})
-          </button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="triggerCheckNow()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold transition active:scale-95">
+              Retry Health Check
+            </button>
+            <button onclick="openVncConsole()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition active:scale-95">
+              <i data-lucide="monitor" class="w-4 h-4"></i> Launch TigerVNC Console (${escHtml(VNC_ENDPOINT)})
+            </button>
+          </div>
         </div>
       `;
       const defaultMonitors = [
@@ -1358,7 +1384,7 @@
             <span class="inline-block px-2.5 py-1 rounded text-xs font-black bg-red-900 text-white border border-red-600">
               DOWN
             </span>
-            <div class="text-[11px] text-red-300 mt-0.5">${errMsg}</div>
+            <div class="text-[11px] text-red-300 mt-0.5">${escapeHtml(errMsg)}</div>
           </div>
         </div>
       `).join('');
@@ -1447,13 +1473,34 @@
           badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span> OUTAGE: ${data.down_count} OF ${data.total_monitors} DOWN`;
         }
 
-        document.getElementById('stat-monitors-count').textContent = `Monitors: ${data.up_count}/${data.total_monitors} Operational`;
-        document.getElementById('stat-health-pct').textContent = `System Health: ${data.health_pct}%`;
-        document.getElementById('stat-avg-latency').textContent = `Avg Latency: ${data.avg_latency_ms} ms`;
+        const monitorsCountEl = document.getElementById('stat-monitors-count');
+        monitorsCountEl.className = 'text-white';
+        monitorsCountEl.textContent = `Monitors: ${data.up_count}/${data.total_monitors} Operational`;
+
+        const healthPctEl = document.getElementById('stat-health-pct');
+        const healthPctVal = Number(data.health_pct);
+        healthPctEl.className = data.status === 'healthy'
+          ? 'text-emerald-400'
+          : (healthPctVal > 0 ? 'text-amber-400' : 'text-red-500 font-bold');
+        healthPctEl.textContent = `System Health: ${data.health_pct}%`;
+
+        const avgLatencyEl = document.getElementById('stat-avg-latency');
+        avgLatencyEl.className = 'text-sky-400';
+        avgLatencyEl.textContent = `Avg Latency: ${data.avg_latency_ms} ms`;
+
         document.getElementById('txt-last-checked').textContent = `Last check: ${data.timestamp.split(' ')[1]}`;
+
+        const progSysTrack = document.getElementById('prog-sys-track');
+        const progSys = document.getElementById('prog-sys');
+        if (progSysTrack) progSysTrack.className = 'w-full bg-subCard rounded-full h-1.5 my-2 overflow-hidden';
+        if (progSys) {
+          progSys.className = `${data.status === 'healthy' ? 'bg-emerald-400' : (healthPctVal > 0 ? 'bg-amber-500' : 'bg-red-600/80')} h-full rounded-full transition-all duration-500`;
+          progSys.style.width = '100%';
+        }
 
         // Render Cards
         const container = document.getElementById('monitors-list');
+        container.dataset.state = 'loaded';
         container.innerHTML = data.monitors.map(m => `
           <div class="bg-cardBg border border-borderDark rounded-xl p-4 flex items-center justify-between shadow-sm">
             <div class="flex items-center gap-3">
@@ -1487,6 +1534,63 @@
         console.warn(`Endpoints health fetch failed (${consecutiveHealthFailures}/3):`, err);
         if (consecutiveHealthFailures >= 3) {
           handleServerOutage(err);
+        } else {
+          const errMsg = (err && err.message) ? err.message : 'Request Failed';
+          const badge = document.getElementById('badge-overall');
+          if (badge) {
+            badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-950/80 text-amber-300 border border-amber-700";
+            badge.textContent = '';
+            const dot = document.createElement('span');
+            dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+            badge.appendChild(dot);
+            badge.appendChild(document.createTextNode(` ⚠️ API Unreachable · Retry ${consecutiveHealthFailures}/3`));
+          }
+
+          const monitorsCountEl = document.getElementById('stat-monitors-count');
+          if (monitorsCountEl) {
+            monitorsCountEl.className = 'text-amber-300';
+            monitorsCountEl.textContent = `Monitors: Degraded (Retry ${consecutiveHealthFailures}/3)`;
+          }
+          const healthPctEl = document.getElementById('stat-health-pct');
+          if (healthPctEl) {
+            healthPctEl.className = 'text-amber-400';
+            healthPctEl.textContent = `System Health: Unverified`;
+          }
+          const avgLatencyEl = document.getElementById('stat-avg-latency');
+          if (avgLatencyEl) {
+            avgLatencyEl.className = 'text-amber-400';
+            avgLatencyEl.textContent = `Avg Latency: --`;
+          }
+          const lastCheckedEl = document.getElementById('txt-last-checked');
+          if (lastCheckedEl) {
+            lastCheckedEl.textContent = `Retrying (${consecutiveHealthFailures}/3): ${new Date().toLocaleTimeString()}`;
+          }
+          const progSysTrack = document.getElementById('prog-sys-track');
+          const progSys = document.getElementById('prog-sys');
+          if (progSysTrack) progSysTrack.className = 'w-full bg-amber-950/80 rounded-full h-1.5 my-2 overflow-hidden';
+          if (progSys) {
+            progSys.className = 'bg-amber-500 h-full rounded-full transition-all duration-500';
+            progSys.style.width = '100%';
+          }
+
+          const container = document.getElementById('monitors-list');
+          if (container && container.dataset.state !== 'loaded') {
+            container.dataset.state = 'warning';
+            container.innerHTML = `
+              <div class="col-span-full bg-amber-950/30 border border-amber-700/80 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-amber-200">
+                <div class="flex items-center gap-3">
+                  <span class="text-xl">⚠️</span>
+                  <div>
+                    <div class="font-bold text-sm text-amber-200">API Unreachable · Retry ${consecutiveHealthFailures}/3</div>
+                    <div class="text-xs text-amber-300/80">Health check to <code>/api/endpoints-health</code> failed (${escapeHtml(errMsg)}). Retrying automatically...</div>
+                  </div>
+                </div>
+                <button onclick="triggerCheckNow()" class="px-3.5 py-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-amber-600/60 text-amber-200 text-xs font-semibold transition active:scale-95">
+                  Retry Health Check
+                </button>
+              </div>
+            `;
+          }
         }
       }
     }
@@ -1532,7 +1636,10 @@
       });
 
       const countBadge = document.getElementById('badge-incidents-count');
-      if (countBadge) countBadge.textContent = `${filtered.length} of ${incidentLogs.length} Events`;
+      if (countBadge) {
+        countBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800';
+        countBadge.textContent = `${filtered.length} of ${incidentLogs.length} Events`;
+      }
 
       if (filtered.length === 0) {
         el.innerHTML = `<div class="p-8 text-center text-slate-400">No matching incident events recorded.</div>`;
@@ -1564,15 +1671,30 @@
     async function fetchIncidents() {
       try {
         const res = await fetch('/api/incidents?limit=250');
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
-        const serverLogs = d.incidents || [];
-        if (serverLogs.length > 0) {
-          incidentLogs = serverLogs;
-          renderIncidents();
-        }
+        const serverLogs = Array.isArray(d.incidents) ? d.incidents : [];
+        incidentLogs = serverLogs;
+        renderIncidents();
       } catch (err) {
         console.error("Incidents fetch error:", err);
+        const countBadge = document.getElementById('badge-incidents-count');
+        if (countBadge) {
+          countBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-950/80 text-red-300 border border-red-800';
+          countBadge.textContent = '⚠️ API Error';
+        }
+        const el = document.getElementById('incidents-log');
+        if (el) {
+          el.innerHTML = `
+            <div class="my-8 mx-auto max-w-lg text-center py-8 px-4 bg-red-950/30 border border-red-800/60 rounded-xl text-red-300 space-y-2 font-sans">
+              <div class="font-bold text-sm">Failed to load incident history (${escHtml(err.message)})</div>
+              <p class="text-xs text-slate-400">Endpoint <code>/api/incidents</code> could not be reached.</p>
+              <button onclick="fetchIncidents()" class="mt-2 px-3.5 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold transition">
+                Retry
+              </button>
+            </div>
+          `;
+        }
       }
     }
 
@@ -1597,11 +1719,11 @@
     async function fetchThreatStats() {
       try {
         const res = await fetch('/api/stats');
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
-        document.getElementById('threat-attacks-24h').textContent = d.attacks_24h ? Number(d.attacks_24h).toLocaleString() : '--';
-        document.getElementById('threat-active-bans').textContent = d.active_bans_count || '--';
-        document.getElementById('telem-bans').textContent = `🛡️ Active Bans: ${d.active_bans_count || '--'}`;
+        document.getElementById('threat-attacks-24h').textContent = d.attacks_24h !== undefined && d.attacks_24h !== null ? Number(d.attacks_24h).toLocaleString() : '0';
+        document.getElementById('threat-active-bans').textContent = d.active_bans_count !== undefined && d.active_bans_count !== null ? d.active_bans_count : '0';
+        document.getElementById('telem-bans').textContent = `🛡️ Active Bans: ${d.active_bans_count !== undefined && d.active_bans_count !== null ? d.active_bans_count : '0'}`;
 
         const topIps = d.top_ips || [];
         threatIpBanStatus.clear();
@@ -1610,9 +1732,15 @@
         });
         if (topIps.length > 0) {
           document.getElementById('threat-top-origin').textContent = topIps[0].country || 'Global';
+        } else {
+          document.getElementById('threat-top-origin').textContent = 'None';
         }
 
         const tbody = document.getElementById('threat-table-body');
+        if (topIps.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No attacking IP addresses recorded in the last 24 hours.</td></tr>`;
+          return;
+        }
         tbody.innerHTML = topIps.map(ip => `
           <tr class="hover:bg-slate-800/50 transition">
             <td class="px-4 py-3 font-mono font-bold text-sky-400">${ip.ip}</td>
@@ -1637,6 +1765,30 @@
 
       } catch (err) {
         console.error("Threat stats fetch error:", err);
+        const attacksEl = document.getElementById('threat-attacks-24h');
+        if (attacksEl) attacksEl.textContent = '--';
+        const bansEl = document.getElementById('threat-active-bans');
+        if (bansEl) bansEl.textContent = '--';
+        const originEl = document.getElementById('threat-top-origin');
+        if (originEl) originEl.textContent = 'Unavailable';
+        const telemBansEl = document.getElementById('telem-bans');
+        if (telemBansEl) telemBansEl.textContent = '🛡️ Active Bans: --';
+        const tbody = document.getElementById('threat-table-body');
+        if (tbody) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5" class="p-6">
+                <div class="text-center py-6 px-4 bg-red-950/30 border border-red-800/60 rounded-xl text-red-300 space-y-2">
+                  <div class="font-bold text-sm">Failed to load threat intelligence (${escapeHtml(err.message)})</div>
+                  <p class="text-xs text-slate-400">Endpoint <code>/api/stats</code> could not be reached.</p>
+                  <button onclick="fetchThreatStats()" class="mt-2 px-3.5 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold transition">
+                    Retry
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
       }
     }
 
@@ -2089,11 +2241,25 @@
 
     // Alert & Safeguards Logic
     async function fetchAlertConfig() {
+      const sentinelBadge = document.getElementById('badge-sentinel-status');
+      const gotifyBadge = document.getElementById('badge-gotify-status');
+      const passBadge = document.getElementById('badge-smtp-saved');
+      const errorBanner = document.getElementById('alert-config-error');
       try {
         const res = await fetch('/api/alert-config');
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
         const cfg = d.config || {};
+
+        if (errorBanner) {
+          errorBanner.classList.add('hidden');
+          errorBanner.innerHTML = '';
+        }
+
+        if (sentinelBadge) {
+          sentinelBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-950/90 text-emerald-400 border border-emerald-800';
+          sentinelBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ● SENTINEL READY';
+        }
         
         const autoSdToggle = document.getElementById('toggle-auto-shutdown');
         if (autoSdToggle) autoSdToggle.checked = !!cfg.auto_shutdown_on_critical;
@@ -2103,7 +2269,6 @@
           emailInput.value = cfg.alert_email || 'admin@example.com';
         }
 
-        const gotifyBadge = document.getElementById('badge-gotify-status');
         if (gotifyBadge) {
           if (cfg.has_gotify_token) {
             gotifyBadge.textContent = '✓ Token Active (' + (cfg.gotify_token_masked || '••••') + ')';
@@ -2114,7 +2279,6 @@
           }
         }
 
-        const passBadge = document.getElementById('badge-smtp-saved');
         if (passBadge) {
           if (cfg.has_smtp_pass) {
             passBadge.textContent = '✓ Password Saved (' + (cfg.smtp_pass_masked || '••••') + ')';
@@ -2126,6 +2290,27 @@
         }
       } catch (err) {
         console.error("Alert config fetch error:", err);
+        if (sentinelBadge) {
+          sentinelBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-950/80 text-red-300 border border-red-800';
+          sentinelBadge.textContent = '⚠️ Sentinel Unverified';
+        }
+        if (gotifyBadge) {
+          gotifyBadge.textContent = '⚠️ Unverified (API Error)';
+          gotifyBadge.className = 'text-[10px] text-red-400 font-semibold';
+        }
+        if (passBadge) {
+          passBadge.textContent = '⚠️ Unverified (API Error)';
+          passBadge.className = 'text-[10px] text-red-400 font-semibold';
+        }
+        if (errorBanner) {
+          errorBanner.classList.remove('hidden');
+          errorBanner.innerHTML = `
+            <span>Failed to verify alert configuration from <code>/api/alert-config</code> (${escapeHtml(err.message)}).</span>
+            <button onclick="fetchAlertConfig()" class="px-3 py-1 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold transition">
+              Retry
+            </button>
+          `;
+        }
       }
     }
 
@@ -2226,7 +2411,7 @@
     };
 
     async function fetchRegisteredUsersAndApps() {
-      const container = document.getElementById('user-cards-container');
+      const container = document.getElementById('active-user-workspace');
       try {
         const res = await fetch('/api/registered-users');
         if (!res.ok) {
@@ -2238,11 +2423,20 @@
 
         // Update stats
         const statCount = document.getElementById('users-stat-count');
-        if (statCount) statCount.textContent = `👥 ${allRegisteredUsers.length} Registered Players`;
+        if (statCount) {
+          statCount.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800';
+          statCount.textContent = `👥 ${allRegisteredUsers.length} Registered Players`;
+        }
         const statApps = document.getElementById('users-stat-apps');
-        if (statApps) statApps.textContent = `📦 ${allAvailableApps.length} Apps Deployed`;
+        if (statApps) {
+          statApps.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
+          statApps.textContent = `📦 ${allAvailableApps.length} Apps Deployed`;
+        }
         const countBadge = document.getElementById('badge-registered-count');
-        if (countBadge) countBadge.textContent = `👥 ${allRegisteredUsers.length} Registered Players`;
+        if (countBadge) {
+          countBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-950 text-sky-400 border border-sky-800';
+          countBadge.textContent = `👥 ${allRegisteredUsers.length} Registered Players`;
+        }
 
         // Render user selector and active workspace
         renderUserSelectorDropdown();
@@ -2251,27 +2445,66 @@
         // Also update table in Safeguards tab if present
         const tbody = document.getElementById('registered-users-body');
         if (tbody) {
-          tbody.innerHTML = allRegisteredUsers.map(u => `
-            <tr class="hover:bg-slate-800/40 transition font-mono">
-              <td class="px-4 py-2 text-slate-400">#${u.id}</td>
-              <td class="px-4 py-2 font-bold text-sky-400 font-sans">${escapeHtml(u.gamertag)}</td>
-              <td class="px-4 py-2 font-sans">${escapeHtml(u.real_name || '—')}</td>
-              <td class="px-4 py-2 text-slate-300">${escapeHtml(u.email)}</td>
-              <td class="px-4 py-2 text-slate-400">${u.created_at}</td>
-            </tr>
-          `).join('');
+          if (allRegisteredUsers.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No registered players found.</td></tr>`;
+          } else {
+            tbody.innerHTML = allRegisteredUsers.map(u => `
+              <tr class="hover:bg-slate-800/40 transition font-mono">
+                <td class="px-4 py-2 text-slate-400">#${u.id}</td>
+                <td class="px-4 py-2 font-bold text-sky-400 font-sans">${escapeHtml(u.gamertag)}</td>
+                <td class="px-4 py-2 font-sans">${escapeHtml(u.real_name || '—')}</td>
+                <td class="px-4 py-2 text-slate-300">${escapeHtml(u.email)}</td>
+                <td class="px-4 py-2 text-slate-400">${u.created_at}</td>
+              </tr>
+            `).join('');
+          }
         }
       } catch (err) {
         console.error("fetchRegisteredUsersAndApps error:", err);
+        const statCount = document.getElementById('users-stat-count');
+        if (statCount) {
+          statCount.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-950/80 text-red-300 border border-red-800';
+          statCount.textContent = '⚠️ Users Unavailable';
+        }
+        const statApps = document.getElementById('users-stat-apps');
+        if (statApps) {
+          statApps.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-950/80 text-red-300 border border-red-800';
+          statApps.textContent = '⚠️ Apps Unavailable';
+        }
+        const countBadge = document.getElementById('badge-registered-count');
+        if (countBadge) {
+          countBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-950/80 text-red-300 border border-red-800';
+          countBadge.textContent = '⚠️ Players Unavailable';
+        }
+        const select = document.getElementById('user-selector');
+        if (select) {
+          select.innerHTML = '<option value="">Unable to load users (API Error)</option>';
+        }
         if (container) {
           container.innerHTML = `
             <div class="text-center py-8 px-4 bg-red-950/30 border border-red-800/50 rounded-xl text-red-300 space-y-2">
               <div class="font-bold text-sm">Failed to load users & permissions: ${escapeHtml(err.message)}</div>
-              <p class="text-xs text-slate-400">Endpoint /api/registered-users could not be reached.</p>
-              <button onclick="fetchRegisteredUsersAndApps()" class="mt-2 px-3 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold">
+              <p class="text-xs text-slate-400">Endpoint <code>/api/registered-users</code> could not be reached.</p>
+              <button onclick="fetchRegisteredUsersAndApps()" class="mt-2 px-3.5 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold transition">
                 Retry Now
               </button>
             </div>
+          `;
+        }
+        const tbody = document.getElementById('registered-users-body');
+        if (tbody) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5" class="p-4">
+                <div class="text-center py-4 px-4 bg-red-950/30 border border-red-800/60 rounded-xl text-red-300 space-y-2">
+                  <div class="font-bold text-xs">Failed to load registered players (${escapeHtml(err.message)})</div>
+                  <p class="text-[11px] text-slate-400">Endpoint <code>/api/registered-users</code> could not be reached.</p>
+                  <button onclick="fetchRegisteredUsers()" class="mt-1 px-3 py-1 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold transition">
+                    Retry
+                  </button>
+                </div>
+              </td>
+            </tr>
           `;
         }
       }
@@ -2732,17 +2965,21 @@
 
     // File Integrity & SSH Sessions Logic
     async function fetchIntegrityStatus() {
+      const countEl = document.getElementById('badge-fim-count');
+      const sBody = document.getElementById('ssh-sessions-body');
+      const eBody = document.getElementById('integrity-events-body');
       try {
         const res = await fetch('/api/integrity-status');
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
         
-        const countEl = document.getElementById('badge-fim-count');
-        if (countEl) countEl.textContent = `${(d.watched_files_count || 3139).toLocaleString()} Watched Files`;
+        if (countEl) {
+          countEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
+          countEl.textContent = `${(d.watched_files_count ?? 0).toLocaleString()} Watched Files`;
+        }
 
         const sessions = d.active_sessions || [];
         const trustedIps = new Set(d.trusted_ips || []);
-        const sBody = document.getElementById('ssh-sessions-body');
         if (sBody) {
           if (sessions.length === 0) {
             sBody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">No active external SSH connections.</td></tr>`;
@@ -2769,7 +3006,6 @@
         }
 
         const events = d.recent_alerts || [];
-        const eBody = document.getElementById('integrity-events-body');
         if (eBody) {
           if (events.length === 0) {
             eBody.innerHTML = `<div class="text-center py-6 text-slate-400">All watched files match baseline hash integrity.</div>`;
@@ -2793,6 +3029,36 @@
         }
       } catch (err) {
         console.error("Integrity fetch error:", err);
+        if (countEl) {
+          countEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-red-950/80 text-red-300 border border-red-800';
+          countEl.textContent = '⚠️ FIM Unverified';
+        }
+        if (sBody) {
+          sBody.innerHTML = `
+            <tr>
+              <td colspan="6" class="p-4">
+                <div class="text-center py-4 px-4 bg-red-950/30 border border-red-800/60 rounded-xl text-red-300 space-y-2">
+                  <div class="font-bold text-xs">Failed to load active SSH sessions (${escapeHtml(err.message)})</div>
+                  <p class="text-[11px] text-slate-400">Endpoint <code>/api/integrity-status</code> could not be reached.</p>
+                  <button onclick="fetchIntegrityStatus()" class="mt-1 px-3 py-1 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold transition">
+                    Retry
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+        if (eBody) {
+          eBody.innerHTML = `
+            <div class="text-center py-6 px-4 bg-red-950/30 border border-red-800/60 rounded-xl text-red-300 space-y-2">
+              <div class="font-bold text-sm">Failed to load file integrity events (${escapeHtml(err.message)})</div>
+              <p class="text-xs text-slate-400">Endpoint <code>/api/integrity-status</code> could not be reached.</p>
+              <button onclick="fetchIntegrityStatus()" class="mt-2 px-3.5 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-700 text-white text-xs font-semibold transition">
+                Retry
+              </button>
+            </div>
+          `;
+        }
       }
     }
 
