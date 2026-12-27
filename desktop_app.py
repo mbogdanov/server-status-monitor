@@ -24,14 +24,42 @@ try:
 except ImportError:
     pystray = None
 
+DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_dotenv(path: str) -> None:
+    """Loads KEY=VALUE lines from a local .env file without overriding real environment variables."""
+    if not os.path.isfile(path):
+        return
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            for raw in f:
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                if line.startswith("export "):
+                    line = line[7:].strip()
+                key, _, value = line.partition("=")
+                key = key.strip()
+                value = value.strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+                    value = value[1:-1]
+                if key:
+                    os.environ.setdefault(key, value)
+    except OSError:
+        pass
+
+
+_load_dotenv(os.path.join(DIR, ".env"))
+
 API_KEY = os.environ.get("MONITOR_API_KEY", "")
+API_KEY_HEADER = os.environ.get("MONITOR_API_KEY_HEADER", "X-Monitor-Api-Key")
 MONITOR_BASE_URL = os.environ.get("MONITOR_BASE_URL", "https://monitor.example.com").rstrip("/")
 # Never pass API keys in URL query strings (keeps secrets out of logs & browser history)
 URL = MONITOR_BASE_URL
 API_HEALTH = f"{MONITOR_BASE_URL}/api/endpoints-health"
-API_HEADERS = {"X-Monitor-Api-Key": API_KEY} if API_KEY else {}
+API_HEADERS = {API_KEY_HEADER: API_KEY} if API_KEY else {}
 VPS_HOST = os.environ.get("VPS_HOST", "192.0.2.10")
-DIR = os.path.dirname(os.path.abspath(__file__))
 
 ICON_GREEN = os.path.join(DIR, "icon_green.png")
 ICON_YELLOW = os.path.join(DIR, "icon_yellow.png")
