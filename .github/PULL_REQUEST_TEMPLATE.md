@@ -19,10 +19,10 @@ Closes #
 List the commands run and their results:
 
 - [ ] `python -m py_compile *.py`
-- [ ] `pytest -v tests/test_fim.py tests/test_geoip_performance.py tests/test_notifier.py`
-- [ ] `pytest -v tests/test_gui_alerts.py`
-- [ ] `pytest -v tests/test_gui_scheduler.py`
-- [ ] `pytest -v tests/test_polling_and_dialog_guards.py`
+- [ ] `python -m pytest -v tests/test_fim.py tests/test_geoip_performance.py tests/test_notifier.py`
+- [ ] `python -m pytest -v tests/test_gui_alerts.py`
+- [ ] `python -m pytest -v tests/test_gui_scheduler.py`
+- [ ] `python -m pytest -v tests/test_polling_and_dialog_guards.py`
 
 ## Security & Hygiene Checklist
 

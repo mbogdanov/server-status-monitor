@@ -27,10 +27,10 @@ Run the syntax check and test suite before opening a PR:
 
 ```bash
 python -m py_compile *.py
-pytest -v tests/test_fim.py tests/test_geoip_performance.py tests/test_notifier.py
-pytest -v tests/test_gui_alerts.py
-pytest -v tests/test_gui_scheduler.py
-pytest -v tests/test_polling_and_dialog_guards.py
+python -m pytest -v tests/test_fim.py tests/test_geoip_performance.py tests/test_notifier.py
+python -m pytest -v tests/test_gui_alerts.py
+python -m pytest -v tests/test_gui_scheduler.py
+python -m pytest -v tests/test_polling_and_dialog_guards.py
 ```
 
 The GUI test files are invoked separately so their headless `gui` module stubs do not collide in `sys.modules`.
