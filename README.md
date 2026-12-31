@@ -1,5 +1,10 @@
 # Server Status Monitor & VPS Security Sentinel
 
+[![CI](https://github.com/mbogdanov/server-status-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/mbogdanov/server-status-monitor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![Security Policy](https://img.shields.io/badge/Security-Policy-green.svg)](SECURITY.md)
+
 ![Server Status Monitor Dashboard](docs/screenshot-dashboard.png)
 
 A lightweight, self-hosted **Linux VPS Monitor, Threat Intelligence Sentinel, and Windows Desktop Control Center** built with Python, CustomTkinter, pywebview, and Tailwind CSS.
@@ -22,6 +27,25 @@ Monitor uptime (ICMP, TCP, HTTP/HTTPS), inspect live CPU/RAM/Disk processes, tra
   - Active SSH session monitoring with trusted-IP allowlisting, instant SMTP/SMS alert dispatch, and optional emergency lockdown.
 - **Web Control Center (`web_index.html`)**
   - Responsive dark-mode control panel with live service health, threat feed, IP route tracing, service restart controls, and out-of-band VNC console launcher.
+
+---
+
+## Security & Active Defense Highlights
+
+Designed to give solo developers and small teams practical, self-hosted intrusion defense without paid SIEM/EDR lock-in:
+
+- **Active Intruder Blocking & Fail2Ban Auto-Banning (`ingestor.py`, `remote_ops.py`)**
+  - One-click IP ban/unban and automated threshold-based auto-banning (`/auto-ban`) of repeat SSH brute-force and reverse-proxy probe offenders via Fail2Ban.
+- **Live SSH Intruder Detection & Session Termination (`ingestor.py`, `remote_ops.py`)**
+  - Continuously monitors active SSH sessions against your `TRUSTED_IPS` allowlist, terminates unauthorized sessions immediately (`SIGKILL`), and can ban the source IP in Fail2Ban simultaneously.
+- **Real-Time File Integrity Monitoring (FIM) (`ingestor.py`)**
+  - Tracks cryptographic baseline hashes for high-value system files (`/root/.ssh/authorized_keys`, `/etc/passwd`, `/etc/sudoers`, `/etc/crontab`, `systemd` units, reverse-proxy configs) and watched webroots, with inode-aware baseline reuse and on-demand re-baselining (`/rebaseline-fim`).
+- **Threat Intelligence & Forensic Emergency Lockdown (`ingestor.py`, `dispatcher.py`)**
+  - Indexes perimeter attacks into Elasticsearch with concurrent, cached GeoIP/ASN/ISP entity classification (`ipwho.is` with negative-cache TTL and singleflight deduplication).
+  - Captures a forensic system snapshot bundle on critical intrusion, dispatches instant SMTP/SMS/Windows toast alerts, and supports automated emergency host shutdown.
+- **Hardened Control Plane (`ingestor.py`, `remote_ops.py`, `desktop_app.py`)**
+  - Exposes the Sentinel JSON API on loopback only (`127.0.0.1:9201`), enforces `X-Sentinel-Token` with constant-time `hmac.compare_digest` verification, and passes tokens over SSH `stdin` (never in process args or URLs).
+  - Injects `X-Monitor-Api-Key` via an authenticated single-use loopback proxy inside `desktop_app.py`.
 
 ---
 
@@ -49,7 +73,7 @@ Monitor uptime (ICMP, TCP, HTTP/HTTPS), inspect live CPU/RAM/Disk processes, tra
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone https://github.com/<your-username>/server-status-monitor.git
+git clone https://github.com/mbogdanov/server-status-monitor.git
 cd server-status-monitor
 pip install -r requirements.txt
 ```
@@ -103,6 +127,39 @@ python3 ingestor.py
 ```
 
 > **Note on Optional Server Components:** `web_index.html` connects to `/api/...` routes served by your web backend/reverse proxy, and the deep hardware breakdown dialog (`resource_inspector_dialog.py`) invokes `/usr/local/bin/server_resource_inspector.py` on the VPS when installed. Core multi-protocol uptime monitoring (`app.py`, `monitor_engine.py`) works standalone out of the box.
+
+---
+
+## Running Tests
+
+Install `pytest` and run syntax checks plus all 6 automated test suites:
+
+```bash
+python -m py_compile *.py
+pytest -v tests/test_fim.py tests/test_geoip_performance.py tests/test_notifier.py
+pytest -v tests/test_gui_alerts.py
+pytest -v tests/test_gui_scheduler.py
+pytest -v tests/test_polling_and_dialog_guards.py
+```
+
+The GUI suites are run in separate invocations so their headless `gui` module stubs do not interfere in `sys.modules`.
+
+| Test File | Coverage |
+| --- | --- |
+| `tests/test_fim.py` | File Integrity Monitoring baseline reuse, inode migration, atomic-replacement detection, lock hygiene |
+| `tests/test_geoip_performance.py` | GeoIP singleflight concurrency, persistent HTTPS reuse, negative cache TTL, batching, zero-GeoIP trusted/kill paths |
+| `tests/test_notifier.py` | Toast/audio notifications and uptime engine alerting |
+| `tests/test_gui_alerts.py` | Alert handlers, SMS gateway parsing/formatting, remote alert dispatch |
+| `tests/test_gui_scheduler.py` | Periodic polling scheduler, in-flight deduplication, timer cleanup |
+| `tests/test_polling_and_dialog_guards.py` | UI thread queue, form dirty/focus guards, snapshot-gated rebuilds, async ban/close race guards |
+
+---
+
+## Security & Contributing
+
+- **Vulnerability Reporting:** See [SECURITY.md](SECURITY.md) — report privately via GitHub Security Advisories.
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, test commands, and security hygiene guidelines.
+- **Code of Conduct:** See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ---
 
