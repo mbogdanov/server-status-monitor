@@ -1,5 +1,5 @@
 """
-Legacy CustomTkinter Application Entry Point for Server Status Monitor.
+Legacy CustomTkinter Application Entry Point for Rampart (Server Status Monitor).
 
 DEPRECATED: `desktop_app.py` (pywebview + `web_index.html`) is the canonical
 desktop client and sole owner of the `ServerStatusMonitor` Windows Startup
@@ -89,7 +89,7 @@ def main():
             gui_ref[0].after(0, gui_ref[0].prompt_restart_db)
 
     def _exit_app():
-        print("Exiting Server Status Monitor...")
+        print("Exiting Rampart...")
         engine.stop()
         if tray_mgr_ref[0]:
             tray_mgr_ref[0].stop()

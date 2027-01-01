@@ -1,5 +1,5 @@
 """
-System Tray Manager for Server Status Monitor.
+System Tray Manager for Rampart (Server Status Monitor).
 Maintains a dynamic notification area icon reflecting real-time server health.
 Provides quick actions for SSH, manual refresh, and dashboard toggle.
 """
@@ -37,7 +37,7 @@ class TrayManager:
         self.icon = pystray.Icon(
             name="ServerStatusMonitor",
             icon=initial_img,
-            title="Linux VPS: Checking...",
+            title="Rampart: Checking...",
             menu=menu,
         )
 
