@@ -1,5 +1,5 @@
 """
-Configuration management for the Server Status Monitor application.
+Configuration management for Rampart (Server Status Monitor).
 Handles reading and persisting monitor endpoints, alert settings, and preferences.
 """
 

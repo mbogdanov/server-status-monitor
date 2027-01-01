@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest a feature or enhancement for Server Status Monitor or VPS Security Sentinel
+about: Suggest a feature or enhancement for Rampart (Server Status Monitor / VPS Security Sentinel)
 title: "feat: "
 labels: enhancement
 assignees: ''

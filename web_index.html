@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Server Status Monitor & Control Center - Linux VPS</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%20width=%2232%22%20height=%2232%22><text y=%2226%22 font-size=%2224%22>🖥️</text></svg>">
+  <title>Rampart — Hardened VPS Monitor & Control Center</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%230b1117'/%3E%3Cpath d='M16 17h8v7h4v-7h8v7h4v-7h8v22l-16 12L16 39V17z' fill='%23f1f5f9'/%3E%3Cpath d='M25 51V39l7-5 7 5v12h-14z' fill='%230b1117'/%3E%3Cpath d='M26.5 47V39.5l5.5-4 5.5 4V47' fill='none' stroke='%232dd4bf' stroke-width='2.6' stroke-linejoin='miter'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -40,9 +40,14 @@
       <!-- Row 1: Title + Inline Action Buttons -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2">
-            <span class="text-2xl">🖥️</span>
-            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Linux VPS (example.com)</h1>
+          <div class="flex items-center gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-8 h-8 shrink-0 rounded-lg" aria-label="Rampart Logo">
+              <rect width="64" height="64" rx="13" fill="#0b1117"/>
+              <path d="M16 17h8v7h4v-7h8v7h4v-7h8v22l-16 12L16 39V17z" fill="#f1f5f9"/>
+              <path d="M25 51V39l7-5 7 5v12h-14z" fill="#0b1117"/>
+              <path d="M26.5 47V39.5l5.5-4 5.5 4V47" fill="none" stroke="#2dd4bf" stroke-width="2.6" stroke-linejoin="miter"/>
+            </svg>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Rampart <span class="text-sm font-medium text-slate-400">• Linux VPS (example.com)</span></h1>
           </div>
 
           <!-- Inline Action Buttons -->

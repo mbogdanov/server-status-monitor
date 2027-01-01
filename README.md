@@ -1,15 +1,30 @@
-# Server Status Monitor & VPS Security Sentinel
+<p align="center">
+  <img src="docs/rampart-logo.png" alt="Rampart Logo" width="112" />
+</p>
 
-[![CI](https://github.com/mbogdanov/server-status-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/mbogdanov/server-status-monitor/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![Security Policy](https://img.shields.io/badge/Security-Policy-green.svg)](SECURITY.md)
+<h1 align="center">Rampart</h1>
 
-![Server Status Monitor Dashboard](docs/screenshot-dashboard.png)
+<p align="center">
+  <strong>One hardened perimeter. Dozens of sovereign workloads. Full-stack visibility.</strong><br/>
+  Self-hosted Linux VPS monitor, threat intelligence sentinel, and Windows desktop control center.
+</p>
 
-A lightweight, self-hosted **Linux VPS Monitor, Threat Intelligence Sentinel, and Windows Desktop Control Center** built with Python, CustomTkinter, pywebview, and Tailwind CSS.
+<p align="center">
+  <a href="https://github.com/mbogdanov/server-status-monitor/actions/workflows/ci.yml"><img src="https://github.com/mbogdanov/server-status-monitor/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white" alt="Python 3.10+" /></a>
+  <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-Policy-green.svg" alt="Security Policy" /></a>
+</p>
+
+![Rampart Defense-in-Depth Architecture](docs/rampart-hero.jpg)
+
+A lightweight, self-hosted **Linux VPS Monitor, Threat Intelligence Sentinel, and Windows Desktop Control Center** built with Python, CustomTkinter, pywebview, and Tailwind CSS — and the observability/defense plane of the **Rampart** hardened cloud architecture.
 
 Monitor uptime (ICMP, TCP, HTTP/HTTPS), inspect live CPU/RAM/Disk processes, track perimeter attacks (SSH brute-force, Fail2Ban, reverse-proxy probes), monitor file integrity (FIM), and dispatch instant email/SMS/toast alerts — all from a clean web dashboard or native Windows system-tray desktop app.
+
+> Looking for the executive overview, defense-in-depth diagram, compliance checklist, and hardening roadmap for security professionals? See **[docs/MARKETING.md](docs/MARKETING.md)**.
+
+![Rampart Control Center Dashboard](docs/screenshot-dashboard.png)
 
 ---
 
@@ -53,6 +68,8 @@ Designed to give solo developers and small teams practical, self-hosted intrusio
 
 | File | Purpose |
 | --- | --- |
+| `docs/MARKETING.md` | Rampart sales one-pager, architecture diagram, and security professional brief |
+| `docs/rampart-logo.png` / `docs/rampart-hero.jpg` | Official Rampart logo mark and hero visual assets |
 | `app.py` | Main launcher for the CustomTkinter desktop app & tray icon |
 | `desktop_app.py` | Native pywebview (Edge WebView2) wrapper connected to the web dashboard |
 | `gui.py` | Full CustomTkinter desktop dashboard UI |

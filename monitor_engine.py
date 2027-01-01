@@ -1,5 +1,5 @@
 """
-Background monitoring engine for Server Status Monitor.
+Background monitoring engine for Rampart (Server Status Monitor).
 Executes ICMP ping, TCP port probes, and HTTP/HTTPS health checks concurrently.
 Tracks uptime metrics and triggers notifications upon outage or recovery.
 """

@@ -1,4 +1,4 @@
-# Contributing to Server Status Monitor & VPS Security Sentinel
+# Contributing to Rampart (Server Status Monitor & VPS Security Sentinel)
 
 Thank you for contributing! Whether you are fixing a bug, adding detection coverage, improving docs, or tightening security checks, pull requests are welcome.
 

@@ -1,5 +1,5 @@
 """
-Linux VPS Server Status & Control Center - Native Desktop App (Option 1)
+Rampart — Linux VPS Server Status & Control Center - Native Desktop App (Option 1)
 Powered by pywebview (Edge WebView2) and connected to https://monitor.example.com (Option 2).
 """
 
@@ -388,7 +388,7 @@ class ServerMonitorApp:
         self.tray_icon = pystray.Icon(
             "ServerStatusMonitor",
             icon_img,
-            "Server Status Monitor: Initializing...",
+            "Rampart: Initializing...",
             menu,
         )
 
@@ -739,7 +739,7 @@ class ServerMonitorApp:
 
         # Create hardware-accelerated WebView2 window (authenticated via loopback header proxy)
         self.window = webview.create_window(
-            title="Linux VPS Server Status & Control Center",
+            title="Rampart — VPS Security & Status Monitor",
             url=launch_url,
             js_api=bridge,
             width=1280,

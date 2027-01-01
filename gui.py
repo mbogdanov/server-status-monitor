@@ -1,5 +1,5 @@
 """
-CustomTkinter GUI Dashboard for Server Status Monitor & Control Center.
+CustomTkinter GUI Dashboard for Rampart (Server Status Monitor & Control Center).
 Provides a modern dark-mode control center with live service cards, incident history,
 detailed impact-aware server reboot, Elastic Security threat intelligence & attacker tracking,
 and alerting preferences.
@@ -750,7 +750,7 @@ class ServerMonitorGUI(ctk.CTk):
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
-        self.title("Server Status Monitor & Control Center - Linux VPS")
+        self.title("Rampart — VPS Security & Status Monitor")
         self.geometry("1020x800")
         self.minsize(920, 680)
 
@@ -3331,7 +3331,7 @@ class ServerMonitorGUI(ctk.CTk):
 
         lbl_foot = ctk.CTkLabel(
             self.footer,
-            text="Server Status Monitor & Control Center • Linux VPS Sentinel",
+            text="Rampart • Hardened VPS Monitor & Security Sentinel",
             font=ctk.CTkFont(size=11),
             text_color="#64748b",
         )
@@ -4178,7 +4178,7 @@ class ServerMonitorGUI(ctk.CTk):
             self.withdraw()
             self.notifier.show_toast(
                 "Running in Background",
-                "Server Status Monitor is active in your system tray.",
+                "Rampart is active in your system tray.",
             )
         else:
             self._cancel_scheduled_timers()

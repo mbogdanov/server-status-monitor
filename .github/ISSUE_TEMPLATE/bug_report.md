@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug in Server Status Monitor or VPS Security Sentinel
+about: Report a bug in Rampart (Server Status Monitor / VPS Security Sentinel)
 title: "fix: "
 labels: bug
 assignees: ''
