@@ -141,6 +141,11 @@ def _make_gui_stub(email: str = "ops@example.com", sms: str = "", smtp_pass: str
     instance.remote_ops = MagicMock()
     instance._fetch_alert_config_async = MagicMock()
     instance.after = lambda _delay, callback: callback()
+    instance._alert_email_dirty = False
+    instance._alert_auto_shutdown_dirty = False
+    instance._last_applied_alert_email = None
+    instance._last_applied_auto_shutdown = None
+    instance._is_widget_focused = lambda _widget: False
     return instance
 
 

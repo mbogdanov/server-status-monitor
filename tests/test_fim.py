@@ -115,8 +115,8 @@ class TestFimBaselineReuse(unittest.TestCase):
 
         # Delete existing file and create a new monitored file
         os.remove(self.conf_file)
-        new_file = os.path.join(self.watched_dir, "backdoor.php")
-        new_data = b"<?php system($_GET['cmd']); ?>"
+        new_file = os.path.join(self.watched_dir, "unexpected_probe.php")
+        new_data = b"<?php echo 'fim-test-fixture'; ?>\n"
         with open(new_file, "wb") as f:
             f.write(new_data)
 

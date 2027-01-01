@@ -384,9 +384,9 @@ def send_test_alert(test_type: str = "all") -> dict:
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     if test_type in ("email", "all"):
-        subject = "✅ TEST ALERT: Linux VPS Security Sentinel"
+        subject = "✅ TEST ALERT: Rampart Security Sentinel"
         text = (
-            f"This is a verification test from your Linux VPS Security Sentinel daemon.\n\n"
+            f"This is a verification test from your Rampart Security Sentinel daemon.\n\n"
             f"Status: Authenticated SMTP relay via Gmail is functional!\n"
             f"Server: Linux VPS (192.0.2.10 / vps-node-01)\n"
             f"Timestamp: {now_str}\n"

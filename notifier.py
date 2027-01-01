@@ -1,5 +1,5 @@
 """
-Notification and alerting system for Server Status Monitor.
+Notification and alerting system for Rampart (Server Status Monitor).
 Supports Windows system tray toasts, audio alerts via winsound, and incident logging.
 """
 
@@ -22,7 +22,7 @@ _PS_TOAST_SCRIPT = (
     "$t[0].AppendChild($xml.CreateTextNode($env:SSM_TOAST_TITLE)) | Out-Null; "
     "$t[1].AppendChild($xml.CreateTextNode($env:SSM_TOAST_MSG)) | Out-Null; "
     "$notif = [Windows.UI.Notifications.ToastNotification]::new($xml); "
-    "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Server Status Monitor').Show($notif);"
+    "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Rampart').Show($notif);"
 )
 
 
@@ -195,7 +195,7 @@ class Notifier:
         self.play_sound("test")
         self.show_toast(
             "🔔 Test Notification",
-            "Server Status Monitor alerts are functioning properly!",
+            "Rampart alerts are functioning properly!",
         )
         self.log_incident(
             "INFO", "System", "Triggered manual notification test."

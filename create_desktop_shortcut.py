@@ -1,5 +1,5 @@
 """
-Creates a desktop shortcut for Server Status Monitor on the Windows Desktop.
+Creates a desktop shortcut for Rampart on the Windows Desktop.
 Configures the shortcut to launch with pythonw.exe (no console popup) and the custom app icon.
 """
 
@@ -10,7 +10,7 @@ import sys
 
 def create_shortcut():
     desktop = os.path.join(os.path.expanduser("~"), "Desktop")
-    shortcut_path = os.path.join(desktop, "Server Status Monitor.lnk")
+    shortcut_path = os.path.join(desktop, "Rampart.lnk")
 
     project_dir = os.path.dirname(os.path.abspath(__file__))
     app_py = os.path.join(project_dir, "desktop_app.py")
@@ -28,7 +28,7 @@ $Shortcut.TargetPath = '{pythonw}'
 $Shortcut.Arguments = '"{app_py}"'
 $Shortcut.WorkingDirectory = '{project_dir}'
 $Shortcut.IconLocation = '{icon_file}, 0'
-$Shortcut.Description = 'Linux VPS Real-Time Server Status Monitor'
+$Shortcut.Description = 'Rampart — Hardened Linux VPS Monitor & Security Sentinel'
 $Shortcut.Save()
 """
 

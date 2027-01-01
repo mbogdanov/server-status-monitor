@@ -1,6 +1,6 @@
 @echo off
-title Server Status Monitor
+title Rampart
 cd /d "%~dp0"
-echo Starting Server Status Monitor (WebView2 GPU-Accelerated)...
+echo Starting Rampart (WebView2 GPU-Accelerated)...
 python desktop_app.py
 pause
