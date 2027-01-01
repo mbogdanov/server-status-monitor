@@ -328,6 +328,7 @@ def test_negative_cache_ttl_recovers_after_expiry(monkeypatch):
 
 def test_atomic_debounced_cache_save(tmp_path, monkeypatch):
     monkeypatch.setattr(ingestor, "GEOIP_CACHE_SAVE_INTERVAL", 60.0)
+    monkeypatch.setattr(ingestor, "_geoip_last_save_ts", time.monotonic() - 61.0)
     save_calls = []
     real_save = ingestor.save_cache
 

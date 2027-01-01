@@ -1,8 +1,9 @@
 """
-CustomTkinter GUI Dashboard for Server Status Monitor & Control Center.
-Provides a modern dark-mode control center with live service cards, incident history,
-detailed impact-aware server reboot, Elastic Security threat intelligence & attacker tracking,
-and alerting preferences.
+DEPRECATED: Legacy CustomTkinter GUI Dashboard for Rampart (Server Status Monitor & Control Center).
+
+This module is deprecated and superseded by the consolidated pywebview desktop
+wrapper (`desktop_app.py`) rendering `web_index.html`. Retained only for
+backward compatibility; new UI features and fixes should target `web_index.html`.
 """
 
 from datetime import datetime
@@ -14,8 +15,15 @@ import threading
 import tkinter as tk
 from tkinter import messagebox
 from typing import Any, Callable, Dict, List, Optional, Tuple
+import warnings
 import webbrowser
 import customtkinter as ctk
+
+warnings.warn(
+    "gui.py is deprecated and superseded by desktop_app.py + web_index.html.",
+    DeprecationWarning,
+    stacklevel=2,
+)
 
 from config import ConfigManager
 from monitor_engine import MonitorEngine, MonitorResult
@@ -750,7 +758,7 @@ class ServerMonitorGUI(ctk.CTk):
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
-        self.title("Server Status Monitor & Control Center - Linux VPS")
+        self.title("Rampart — VPS Security & Status Monitor")
         self.geometry("1020x800")
         self.minsize(920, 680)
 
@@ -3331,7 +3339,7 @@ class ServerMonitorGUI(ctk.CTk):
 
         lbl_foot = ctk.CTkLabel(
             self.footer,
-            text="Server Status Monitor & Control Center • Linux VPS Sentinel",
+            text="Rampart • Hardened VPS Monitor & Security Sentinel",
             font=ctk.CTkFont(size=11),
             text_color="#64748b",
         )
@@ -4178,7 +4186,7 @@ class ServerMonitorGUI(ctk.CTk):
             self.withdraw()
             self.notifier.show_toast(
                 "Running in Background",
-                "Server Status Monitor is active in your system tray.",
+                "Rampart is active in your system tray.",
             )
         else:
             self._cancel_scheduled_timers()
